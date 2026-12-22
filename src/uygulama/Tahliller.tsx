@@ -30,6 +30,7 @@ import Cizgi from './Cizgi';
 import Kart, { Ok } from './Kart';
 import type { EkranOzellik } from './ortak';
 import Pencere from './Pencere';
+import { don } from './useAdres';
 
 const tarihYaz = (t: string) =>
   new Date(`${t}T00:00:00`).toLocaleDateString('tr', {
@@ -540,8 +541,7 @@ export function TahlilGunu({ durum, bugun, degistir, tarih }: EkranOzellik & { t
         type="button"
         class="dugme ikincil"
         onClick={() => {
-          if (degistir(tahlilGunuSil(durum, tarih), 'Tahlil silindi.'))
-            location.hash = '#tahliller';
+          if (degistir(tahlilGunuSil(durum, tarih), 'Tahlil silindi.')) don('#tahliller');
         }}
       >
         Bu tarihi sil

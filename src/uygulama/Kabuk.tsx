@@ -29,8 +29,8 @@ export default function Kabuk({
   aktif: string;
   baslik: string;
   ustYazi?: string | undefined;
-  /** Yalnız alt sayfada; sekmelerin kendisinde yoktur. */
-  geri?: { href: string; ad: string } | undefined;
+  /** Yalnız alt sayfada; adres doğrudan açıldıysa dönülecek yer. */
+  geri?: string | undefined;
   bildirim: Bildirim | null;
   geriAl: (d: Durum) => void;
   /** Alt çubuğun hemen üstünde, akışta yer kaplar. */
@@ -48,11 +48,11 @@ export default function Kabuk({
           {geri ? (
             <a
               class="geri"
-              href={geri.href}
-              aria-label={`Geri: ${geri.ad}`}
+              href={geri}
+              aria-label="Geri"
               onClick={(e) => {
                 e.preventDefault();
-                geriDon(geri.href);
+                geriDon(geri);
               }}
             >
               <svg class="ok" viewBox="0 0 24 24" aria-hidden="true">

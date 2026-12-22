@@ -50,7 +50,10 @@ const SEKMELER: readonly Sekme[] = [
   },
 ];
 
-/** `ust` olan alt sayfadır; geri bağlantısı oraya, 'sekme' ise en son bakılan sekmeye döner. */
+/**
+ * `ust` olan alt sayfadır. Geri bağlantısı gelinen sayfaya döner; sayfa doğrudan açıldıysa
+ * `ust`e, 'sekme' ise en son bakılan sekmeye.
+ */
 const EKRANLAR = {
   rutin: { ad: 'Bugün' },
   liste: { ad: 'Rutinler' },
@@ -106,7 +109,7 @@ export default function Uygulama() {
       aktif={ust && !SEKMELER.some((s) => s.id === ust) ? sekme.current : (ust ?? ekran)}
       baslik={baslik}
       ustYazi={ekran === 'rutin' ? gunAdi(bugun) : undefined}
-      geri={ust && { href: `#${ust}`, ad: EKRANLAR[ust].ad }}
+      geri={ust && `#${ust}`}
       bildirim={bildirim}
       geriAl={degistir}
     >
