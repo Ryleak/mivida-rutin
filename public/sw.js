@@ -51,3 +51,13 @@ self.addEventListener('fetch', (e) => {
       : agdan(request, true).catch(async () => (await saklanan()) ?? Response.error()),
   );
 });
+
+// Bildirime dokununca açık sekme öne gelir, yoksa uygulama açılır.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then((l) => (l[0] ? l[0].focus() : self.clients.openWindow(self.registration.scope))),
+  );
+});

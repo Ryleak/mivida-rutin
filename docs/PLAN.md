@@ -8,7 +8,7 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Tahlil aralığı için kadın/erkek seçimi Ayarlar’da
 - [x] Dört yeni bakım önerisi
 - [x] Eski kaydın ilk açılışta ve yedek dosyasından taşınması
-- [ ] İlk yayın (ana dala gönderme, GitHub Pages ayarı)
+- [x] İlk yayın (ana dala gönderme, GitHub Pages ayarı)
 - [ ] Telefonda bir hafta kullanıp eksikleri yazma
 
 ## Faz 2: Günlük kullanım
@@ -22,4 +22,8 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] 320 ve 375 px’te, iki temada tarayıcıda gezildi
 - [x] Takvimde sonraki tekrarlar da görünür
 - [ ] iPhone’da gerçek cihazda deneme
-- [ ] Ana dala birleştirme
+- [x] Ana dala birleştirme
+
+## Faz 3: Hatırlatma
+- [x] Bilgisayarda bildirim: sayfa sekmede açık kaldıkça, seçilen saatte günde bir kez
+- [ ] Telefonda bildirim: uygulama kapalıyken göndermek sunucu ister; şimdilik telefon takvimi

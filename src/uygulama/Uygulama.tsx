@@ -7,6 +7,7 @@ import { HATIRLATMA_SAATI, rutinTakvimi, YAKLASAN_GUN } from '../lib/rutin';
 import { UYGULAMA } from '../lib/kimlik';
 import Ayarlar from './Ayarlar';
 import { BilgiKonu, bilgiBasligi } from './Bilgi';
+import BildirimAyari from './BildirimAyari';
 import Bugun from './Bugun';
 import Bulut, { BulutUyarisi } from './Bulut';
 import { indir } from './indir';
@@ -19,6 +20,7 @@ import Secim from './Secim';
 import Tahliller, { TahlilGunu, TahlilSeyri, tahlilBasligi } from './Tahliller';
 import Takvim from './Takvim';
 import { useAdres } from './useAdres';
+import { useBildirim } from './useBildirim';
 import { useDurum } from './useDurum';
 import YedekKarti from './YedekKarti';
 
@@ -74,6 +76,7 @@ const gunAdi = (tarih: string) =>
 export default function Uygulama() {
   const { ekran, detay } = useAdres(EKRANLAR, 'rutin');
   const { durum, bugun, degistir, bildirim } = useDurum();
+  useBildirim(durum);
   const ortak = { durum, bugun, degistir };
   const rutinler = durum.rutinler ?? [];
   const ayarlar = durum.ayarlar ?? {};
@@ -160,7 +163,7 @@ export default function Uygulama() {
               <label class="ayar yan">
                 <span>
                   <b>Hatırlatma saati</b>
-                  <small>Telefonunun takvimi bu saatte haber verir</small>
+                  <small>Bildirim ve telefon takvimi bu saatte haber verir</small>
                 </span>
                 <input
                   type="time"
@@ -172,6 +175,7 @@ export default function Uygulama() {
                   }}
                 />
               </label>
+              <BildirimAyari />
               <button
                 type="button"
                 class="modul-satir"
