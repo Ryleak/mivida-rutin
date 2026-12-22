@@ -21,7 +21,7 @@ import { useOnay } from './Onay';
 import type { EkranOzellik } from './ortak';
 import RutinFormu from './RutinFormu';
 import { bugunIsaretle } from './RutinSatiri';
-import { geriDon } from './useAdres';
+import { don } from './useAdres';
 
 const tarihYaz = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('tr', {
@@ -79,7 +79,7 @@ export default function RutinSayfasi({
 
   const sil = async () => {
     if (!(await sor('Rutin silinsin mi?', `“${r.ad}” ve geçmişi silinir.`, 'Sil'))) return;
-    if (degistir({ ...durum, rutinler: rutinSil(liste, r.id) }, `${r.ad} silindi.`)) geriDon(geri);
+    if (degistir({ ...durum, rutinler: rutinSil(liste, r.id) }, `${r.ad} silindi.`)) don(geri);
   };
 
   return (

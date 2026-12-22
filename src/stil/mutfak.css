@@ -297,6 +297,33 @@ html:has(.pencere[open]) {
 .pencere::backdrop {
   background: rgba(0, 0, 0, 0.55);
 }
+/* Alttan gelen pencere geldiği yoldan döner; tutamaç bölgesi sürüklenir. */
+.pencere:not(.tam) .pencere-ust {
+  touch-action: none;
+  cursor: grab;
+}
+/* Yukarı çekilince altında boşluk görünmesin. */
+.pencere:not(.tam) {
+  box-shadow: 0 120px 0 var(--yuz);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pencere:not(.tam)[open] {
+    animation: pencere-gel 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .pencere[open]::backdrop {
+    animation: perde-gel 0.25s ease-out;
+  }
+}
+@keyframes pencere-gel {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes perde-gel {
+  from {
+    opacity: 0;
+  }
+}
 .tutamac {
   width: 40px;
   height: 4px;
