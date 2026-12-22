@@ -3,6 +3,7 @@ import {
   ertelenen,
   gecenGunMetni,
   gunSerisi,
+  herGunMu,
   kalanGunMetni,
   kategoriAdi,
   ortalamaAralik,
@@ -72,7 +73,7 @@ export default function RutinSayfasi({
     ortalama !== null &&
     !r.gunler?.length &&
     Math.abs(ortalama - r.periyotGun) > Math.max(1, r.periyotGun / 4);
-  const seri = r.periyotGun === 1 ? gunSerisi(r, bugun) : 0;
+  const seri = herGunMu(r) ? gunSerisi(r, bugun) : 0;
   const dun = gunEkle(bugun, -1);
   const yaptim = (t: string) =>
     degistir({ ...durum, rutinler: rutinYaptim(liste, r.id, t) }, `${tarihYaz(t)} kaydedildi.`);

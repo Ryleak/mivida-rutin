@@ -139,7 +139,7 @@ export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
       {gunOlaylari.length === 0 ? (
         <section class="kutu">
           <p class="soluk">Bu gün için kayıt ya da planlanmış iş görünmüyor.</p>
-          <a class="dugme ikincil" href="#rutin">
+          <a class="dugme ikincil" href="#liste">
             Rutinlere git
           </a>
         </section>

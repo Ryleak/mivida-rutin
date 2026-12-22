@@ -173,6 +173,13 @@ describe('erteleme', () => {
     expect(sonrakiTarih(y)).toBe('2026-12-20');
   });
 
+  it('geçmişe eklenen eski kayıt ertelemeyi silmez', () => {
+    const ertelenmis = { ...geciken, ertele: '2026-12-14' };
+    const [e] = rutinYaptim([ertelenmis], 'r', '2026-11-20');
+    expect(e?.kayitlar).toEqual(['2026-12-01', '2026-11-20']);
+    expect(e?.ertele).toBe('2026-12-14');
+  });
+
   it('asıl tarihten önceki erteleme sayılmaz; kaldırılınca eskiye döner', () => {
     const erken = { ...geciken, kayitlar: ['2026-12-12'], ertele: '2026-12-14' };
     expect(sonrakiTarih(erken)).toBe('2026-12-19');

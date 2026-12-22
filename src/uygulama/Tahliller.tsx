@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { adresYap } from '../lib/adres';
+import { gistAyariOku } from '../lib/gist';
 import {
   aralikYaz,
   bakilmamislar,
@@ -86,8 +87,10 @@ export default function Tahliller({ durum, bugun, degistir }: EkranOzellik) {
         Tahlil gir
       </button>
       <p class="soluk">
-        Sonuçların yalnız bu cihazda durur. Değerlendirme yol gösterir; tanı koymaz, sonucu
-        hekiminle konuş.
+        {gistAyariOku(localStorage)
+          ? 'Sonuçların bu cihazda ve kendi GitHub hesabındaki yedekte durur.'
+          : 'Sonuçların yalnız bu cihazda durur.'}{' '}
+        Değerlendirme yol gösterir; tanı koymaz, sonucu hekiminle konuş.
       </p>
 
       {dikkat.length > 0 && (
@@ -322,7 +325,6 @@ function TahlilGirisi({
   const [tarih, setTarih] = useState(ilkTarih ?? bugun);
   const [filtre, setFiltre] = useState<Filtre>('hepsi');
   const [ara, setAra] = useState('');
-  const [labAralik, setLabAralik] = useState(false);
   const cins = cinsiyetOku(durum);
   const ilk = useMemo(() => {
     const gun = ilkTarih ? (durum.tahliller?.[ilkTarih] ?? {}) : {};
@@ -338,12 +340,16 @@ function TahlilGirisi({
     ) as Record<string, Yazi>;
   }, []);
   const [yazi, setYazi] = useState<Record<string, Yazi>>(ilk);
+  // Kapalıyken aralık kaydedilmez; düzeltirken eldeki laboratuvar aralığı kaybolmasın diye açık başlar.
+  const [labAralik, setLabAralik] = useState(() =>
+    Object.values(ilk).some((y) => y.alt !== '' || y.ust !== ''),
+  );
 
   const girilen = Object.entries(yazi).filter(([, y]) => y.deger.trim() !== '');
   const okunan = girilen.map(([id, y]) => {
     const deger = sayiOku(y.deger);
-    const alt = sayiOku(y.alt);
-    const ust = sayiOku(y.ust);
+    const alt = labAralik ? sayiOku(y.alt) : undefined;
+    const ust = labAralik ? sayiOku(y.ust) : undefined;
     return { id, deger, alt, ust };
   });
   const hatali = okunan.filter(
@@ -428,8 +434,8 @@ function TahlilGirisi({
               if (o.deger === undefined) continue;
               gun[o.id] = {
                 deger: o.deger,
-                ...(labAralik && o.alt !== undefined && { alt: o.alt }),
-                ...(labAralik && o.ust !== undefined && { ust: o.ust }),
+                ...(o.alt !== undefined && { alt: o.alt }),
+                ...(o.ust !== undefined && { ust: o.ust }),
               };
             }
             let yeni = durum;

@@ -316,7 +316,10 @@ export function rutinYaptim(liste: Rutin[], id: string, tarih: string): Rutin[] 
   return liste.map((r) => {
     if (r.id !== id) return r;
     const benzersiz = [...new Set([tarih, ...r.kayitlar])].sort((a, b) => b.localeCompare(a));
-    return { ...r, kayitlar: benzersiz, ertele: undefined };
+    // Geçmişe eklenen eski kayıt, sonradan seçilen ertelemeyi silmez.
+    return benzersiz[0] === tarih
+      ? { ...r, kayitlar: benzersiz, ertele: undefined }
+      : { ...r, kayitlar: benzersiz };
   });
 }
 
