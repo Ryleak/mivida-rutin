@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { bosDurum } from './depo';
+import { rutinEkle } from './rutin';
+import { ayIzgarasi, guneGoreGrupla, haftaSeridi, takvimOlaylari } from './takvimGorunum';
+
+const BUGUN = '2026-12-13';
+
+describe('takvimGorunum', () => {
+  it('ay ızgarası Pazartesi başlar ve 7’nin katıdır', () => {
+    const hucreler = ayIzgarasi(2026, 12);
+    expect(hucreler.length % 7).toBe(0);
+    expect(hucreler[0]?.tarih).toBe('2026-11-30');
+    expect(hucreler.some((h) => h.tarih === '2026-12-31' && h.ayIci)).toBe(true);
+  });
+
+  it('hafta şeridi seçili günü içeren 7 günü verir', () => {
+    const hafta = haftaSeridi(BUGUN);
+    expect(hafta).toHaveLength(7);
+    expect(hafta[0]).toBe('2026-12-07');
+    expect(hafta[6]).toBe('2026-12-13');
+  });
+
+  it('yapılan ve sırası gelen rutini gününe koyar', () => {
+    const durum = {
+      ...bosDurum(),
+      rutinler: rutinEkle([], {
+        id: 'ev',
+        ad: 'Evi süpür',
+        kategori: 'ev',
+        periyotGun: 7,
+        bugun: '2026-12-01',
+        sonTarih: '2026-12-07', // sonraki 14 Ara
+      }),
+    };
+
+    const hepsi = takvimOlaylari(durum, '2026-12-01', '2026-12-31', BUGUN);
+    const gruplu = guneGoreGrupla(hepsi);
+    expect(gruplu['2026-12-07']?.[0]?.durum).toBe('yapildi');
+    expect(gruplu['2026-12-14']?.[0]?.durum).toBe('planli');
+  });
+});

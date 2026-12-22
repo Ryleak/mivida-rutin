@@ -1,0 +1,12 @@
+# Kararlar
+
+| No | Karar |
+|---|---|
+| [0001](0001-astro-preact-pages.md) | Astro, Preact ve GitHub Pages |
+| [0002](0002-veri-cihazda.md) | Kullanıcı verisi cihazda durur |
+| [0005](0005-sifreli-gist.md) | Cihazlar arası yedek şifreli Gist ile (yerini 0006 aldı) |
+| [0006](0006-otomatik-gist.md) | Bulut yedeği otomatik ve parolasız |
+| [0009](0009-mivida-adi.md) | Görünen ad Mivida (adres maddesi 0010 ile değişti) |
+| [0010](0010-uce-ayrildi.md) | Mivida üçe ayrıldı: Spor, Yemek, Rutin |
+
+Yeni ADR: yığın, veri yeri ya da CLAUDE.md §3 maddelerinden biri değişeceğinde.
