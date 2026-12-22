@@ -3,14 +3,28 @@ import type { ComponentChildren } from 'preact';
 import { bosDurum, disaAktar, iceAktar } from '../lib/depo';
 import { gistAyariOku } from '../lib/gist';
 import { UYGULAMA } from '../lib/kimlik';
-import { safariSekmesi, yedekAlindi } from '../lib/yedekHatirlat';
-import Bulut from './Bulut';
+import { gunFarki } from '../lib/tarih';
+import { safariSekmesi, sonYedek, yedekAlindi } from '../lib/yedekHatirlat';
 import type { EkranOzellik } from './ortak';
 import { indir } from './indir';
+import { Ok } from './Kart';
 import { useOnay } from './Onay';
 import { ayarKaydet, bulut } from './otoKayit';
+import Secim from './Secim';
 
-type Tema = 'acik' | 'koyu';
+type Tema = 'oto' | 'acik' | 'koyu';
+const TEMA_ANAHTARI = `${UYGULAMA.id}:tema`;
+
+function temaOku(): Tema {
+  const t = localStorage.getItem(TEMA_ANAHTARI);
+  return t === 'acik' || t === 'koyu' ? t : 'oto';
+}
+
+function yedekZamani(son: string | null, bugun: string): string {
+  if (son === null) return 'Henüz yedek alınmadı';
+  const gun = gunFarki(son, bugun);
+  return `Son yedek: ${gun <= 0 ? 'bugün' : gun === 1 ? 'dün' : `${gun} gün önce`}`;
+}
 
 /** Telefonda paylaşım penceresi ("Dosyalara Kaydet"), bilgisayarda indirme. */
 async function yedekVer(icerik: string, ad: string) {
@@ -31,7 +45,7 @@ async function yedekVer(icerik: string, ad: string) {
   return true;
 }
 
-/** Tema, yedek, bulut ve silme; uygulamaya özel bölümler araya girer. */
+/** Tema, yedek ve silme; uygulamaya özel bölümler araya girer. Bulutun kendi sayfası vardır (#bulut). */
 export default function Ayarlar({
   ust,
   silinecekler,
@@ -48,16 +62,16 @@ export default function Ayarlar({
   children?: ComponentChildren;
 }) {
   const { durum, bugun, degistir } = p;
+  const bagli = gistAyariOku(localStorage) !== null;
   const [sor, onay] = useOnay();
-  const [tema, setTema] = useState(document.documentElement.dataset['tema'] as Tema);
+  const [tema, setTema] = useState(temaOku);
   const [mesaj, setMesaj] = useState<{ metin: string; hata: boolean } | null>(null);
 
   function temaSec(yeni: Tema) {
-    document.documentElement.dataset['tema'] = yeni;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim());
-    localStorage.setItem(`${UYGULAMA.id}:tema`, yeni);
+    if (yeni === 'oto') localStorage.removeItem(TEMA_ANAHTARI);
+    else localStorage.setItem(TEMA_ANAHTARI, yeni);
+    // Renkleri tema.js uygular; açılışta da aynı kural işler.
+    window.dispatchEvent(new Event('tema'));
     setTema(yeni);
   }
 
@@ -82,7 +96,6 @@ export default function Ayarlar({
   }
 
   async function hepsiniSil() {
-    const bagli = gistAyariOku(localStorage) !== null;
     const tamam = await sor(
       'Bütün veriler silinsin mi?',
       `${silinecekler} bu cihazdan silinir. Saklamak istersen önce yedek al.${
@@ -105,32 +118,43 @@ export default function Ayarlar({
     <>
       {onay}
       {ust}
-      <section class="kutu">
-        <h2>Tema</h2>
-        <div class="ikili">
-          {(['acik', 'koyu'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              class={`dugme ${t === tema ? '' : 'ikincil'}`}
-              aria-pressed={t === tema}
-              onClick={() => temaSec(t)}
-            >
-              {t === 'acik' ? 'Açık' : 'Koyu'}
-            </button>
-          ))}
+      <section class="modul-grup">
+        <h2 class="modul-grup-baslik">Görünüm</h2>
+        <div class="modul-kartlar">
+          <div class="ayar">
+            <b>Tema</b>
+            <Secim
+              ad="Tema"
+              secenekler={[
+                ['oto', 'Cihaza göre'],
+                ['acik', 'Açık'],
+                ['koyu', 'Koyu'],
+              ]}
+              deger={tema}
+              sec={temaSec}
+            />
+          </div>
         </div>
       </section>
-      <section class="kutu">
-        <h2>Yedek</h2>
-        <p class="soluk">
-          Verilerin yalnız bu cihazda durur. Yedeği dosya olarak sakla. Eski Mivida’dan aldığın
-          yedeği de yükleyebilirsin; yalnız bu uygulamanın kısmı alınır.
-        </p>
-        <div class="ikili">
+      {children}
+      <section class="modul-grup">
+        <h2 class="modul-grup-baslik">Verilerin</h2>
+        {mesaj && (
+          <p role="status" class={mesaj.hata ? 'kotu' : ''}>
+            {mesaj.metin}
+          </p>
+        )}
+        <div class="modul-kartlar">
+          <a class="modul-satir" href="#bulut">
+            <span>
+              <b>Buluta otomatik kayıt</b>
+              <small>{bagli ? 'Açık' : 'Kapalı, veriler yalnız bu cihazda'}</small>
+            </span>
+            <Ok />
+          </a>
           <button
             type="button"
-            class="dugme"
+            class="modul-satir"
             onClick={() =>
               void yedekVer(disaAktar(durum), `${UYGULAMA.id}-yedek-${bugun}.json`).then((t) => {
                 if (!t) return;
@@ -139,10 +163,16 @@ export default function Ayarlar({
               })
             }
           >
-            Yedek al
+            <span>
+              <b>Yedek al</b>
+              <small>{yedekZamani(sonYedek(), bugun)}</small>
+            </span>
           </button>
-          <label class="dugme ikincil">
-            Yedekten yükle
+          <label class="modul-satir">
+            <span>
+              <b>Yedekten yükle</b>
+              <small>Eski Mivida’dan alınan yedek de olur</small>
+            </span>
             <input
               class="gizli"
               type="file"
@@ -150,6 +180,11 @@ export default function Ayarlar({
               onChange={(e) => void yedektenAl(e.currentTarget)}
             />
           </label>
+          <button type="button" class="modul-satir kotu" onClick={() => void hepsiniSil()}>
+            <span>
+              <b>Bütün verileri sil</b>
+            </span>
+          </button>
         </div>
         {safariSekmesi() && (
           <p class="soluk">
@@ -158,20 +193,6 @@ export default function Ayarlar({
             “Yedekten yükle” ile verini geri getir.
           </p>
         )}
-        {mesaj && (
-          <p role="status" class={mesaj.hata ? 'kotu' : ''}>
-            {mesaj.metin}
-          </p>
-        )}
-      </section>
-      <Bulut {...p} />
-      {children}
-      <section class="kutu">
-        <h2>Verileri sil</h2>
-        <p class="soluk">Baştan başlamak ya da bu cihazı bırakmak için.</p>
-        <button type="button" class="dugme ikincil" onClick={() => void hepsiniSil()}>
-          Bütün verileri sil
-        </button>
       </section>
     </>
   );

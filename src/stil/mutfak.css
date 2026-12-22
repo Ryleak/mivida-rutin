@@ -4,7 +4,7 @@
   --cam-k: #d4d4d8;
   --ic1: #ffffff;
   --ic2: #f4f4f5;
-  --govde: #fafafa;
+  --govde: #fbf7f0;
   --govde-k: #d4d4d8;
   --raf: #d4d4d8;
   --mese: #c9975a;
@@ -273,7 +273,7 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #ff6b6b;
+  color: var(--sahne-ana);
 }
 .pencere {
   margin: auto auto 0;
@@ -568,12 +568,16 @@ html:has(.pencere[open]) {
 .pencere-ust .ikili {
   margin-top: 10px;
 }
+/* İçerik kısa olsa da alt çubuk ekranın dibinde durur. */
 .tam .pencere-ic {
-  grid-template-rows: auto;
-  grid-auto-rows: min-content;
+  display: flex;
+  flex-direction: column;
+}
+.tam .pencere-ic > * {
+  flex: none;
 }
 .tam .alt-cubuk {
-  align-self: end;
+  margin-top: auto;
 }
 .alt-cubuk {
   display: grid;

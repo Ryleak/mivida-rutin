@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { kacir, katla } from './takvim';
-import { gunEkle, gunFarki } from './tarih';
+import { GUN_KISA, gunEkle, gunFarki, HAFTA, haftaninGunu } from './tarih';
 import { UYGULAMA } from './kimlik';
 
 export const RUTIN_KATEGORILERI = [
@@ -20,6 +20,10 @@ export const rutinSemasi = z.looseObject({
   ad: z.string().min(1),
   kategori: kategoriSemasi,
   periyotGun: z.number().int().min(1).max(3650),
+  /** Verilirse aralık yerine haftanın bu günlerinde yapılır; 0 pazar … 6 cumartesi. */
+  gunler: z.array(z.number().int().min(0).max(6)).optional(),
+  /** Elle ertelenen gün; yapılınca silinir (ADR-0011). */
+  ertele: z.string().optional(),
   /** YYYY-AA-GG biçiminde, yeniden eskiye sıralı yapılma tarihleri. */
   kayitlar: z.array(z.string()),
   eklenme: z.string(),
@@ -144,22 +148,69 @@ export function periyotMetni(gun: number): string {
   return `${gun} günde 1`;
 }
 
+/** "Haftada 1" ya da "Pzt, Per". */
+export function siklikMetni(r: Pick<Rutin, 'periyotGun' | 'gunler'>): string {
+  const gunler = r.gunler ?? [];
+  if (gunler.length === 0) return periyotMetni(r.periyotGun);
+  if (HAFTA.every((g) => gunler.includes(g))) return 'Her gün';
+  return HAFTA.filter((g) => gunler.includes(g))
+    .map((g) => GUN_KISA[g])
+    .join(', ');
+}
+
+/** Tarihin kendisi ya da ondan sonraki ilk uygun gün; gün seçilmemişse tarihin kendisi. */
+function uygunGun(tarih: string, gunler: readonly number[] | undefined): string {
+  if (!gunler?.length) return tarih;
+  for (let i = 0; i < 7; i++) {
+    const t = gunEkle(tarih, i);
+    if (gunler.includes(haftaninGunu(t))) return t;
+  }
+  return tarih;
+}
+
 export const sonYapilan = (r: Rutin): string | null => r.kayitlar[0] ?? null;
 
 export function sonrakiTarih(r: Rutin): string {
   const son = sonYapilan(r);
-  return son ? gunEkle(son, r.periyotGun) : r.eklenme;
+  const asil = uygunGun(
+    son ? gunEkle(son, r.gunler?.length ? 1 : r.periyotGun) : r.eklenme,
+    r.gunler,
+  );
+  return r.ertele && r.ertele > asil ? r.ertele : asil;
 }
+
+export const herGunMu = (r: Rutin): boolean =>
+  r.gunler?.length ? new Set(r.gunler).size === 7 : r.periyotGun === 1;
+
+/**
+ * Sıradaki tarihten sonraki tekrarlar; hepsi vaktinde yapılırsa böyle gider.
+ * Geciken iş bugün yapılacakmış gibi sayılır. Saklanmaz, her seferinde hesaplanır.
+ */
+export function tekrarlar(r: Rutin, bas: string, son: string, bugun: string): string[] {
+  const adim = r.gunler?.length ? 1 : r.periyotGun;
+  const ilk = sonrakiTarih(r);
+  const sonuc: string[] = [];
+  let t = ilk < bugun ? bugun : ilk;
+  while ((t = uygunGun(gunEkle(t, adim), r.gunler)) <= son) if (t >= bas) sonuc.push(t);
+  return sonuc;
+}
+
+/** Erteleme hâlâ sıradaki tarihi belirliyorsa o gün. */
+export const ertelenen = (r: Rutin): string | null =>
+  r.ertele && sonrakiTarih(r) === r.ertele ? r.ertele : null;
 
 export const kalanGun = (r: Rutin, bugun: string): number => gunFarki(bugun, sonrakiTarih(r));
 
 export type RutinDurumu = 'gecikti' | 'bugun' | 'yaklasan' | 'rahat';
 
-export function rutinDurumu(r: Rutin, bugun: string): RutinDurumu {
+/** Kaç gün kala "yaklaşan" sayılır; Ayarlar'dan değişir. */
+export const YAKLASAN_GUN = 3;
+
+export function rutinDurumu(r: Rutin, bugun: string, yakin = YAKLASAN_GUN): RutinDurumu {
   const k = kalanGun(r, bugun);
   if (k < 0) return 'gecikti';
   if (k === 0) return 'bugun';
-  if (k <= 3) return 'yaklasan';
+  if (k <= yakin) return 'yaklasan';
   return 'rahat';
 }
 
@@ -175,7 +226,7 @@ export function gecenGunMetni(r: Rutin, bugun: string): string {
 export function kalanGunMetni(r: Rutin, bugun: string): string {
   const k = kalanGun(r, bugun);
   if (k < 0) return `${Math.abs(k)} gün gecikti`;
-  if (k === 0) return 'Bugün vakti geldi';
+  if (k === 0) return 'Bugün';
   if (k === 1) return 'Yarın';
   return `${k} gün kaldı`;
 }
@@ -188,11 +239,84 @@ export function rutinSirala(liste: Rutin[], bugun: string): Rutin[] {
   });
 }
 
+export interface GunOzeti {
+  /** Gecikenler önde. */
+  yapilacak: Rutin[];
+  yapilan: Rutin[];
+  yaklasan: Rutin[];
+  /** Bunların dışında sırası en yakın olan. */
+  siradaki: Rutin | null;
+}
+
+/** Bugün ekranı: bugün yapılan iş, yarın yeniden gelecek olsa da yaklaşanlarda görünmez. */
+export function gunOzeti(liste: Rutin[], bugun: string, yakin = YAKLASAN_GUN): GunOzeti {
+  const yapilan = liste.filter((r) => r.kayitlar.includes(bugun));
+  const kalan = rutinSirala(
+    liste.filter((r) => !r.kayitlar.includes(bugun)),
+    bugun,
+  );
+  const olan = (...d: RutinDurumu[]) =>
+    kalan.filter((r) => d.includes(rutinDurumu(r, bugun, yakin)));
+  return {
+    yapilacak: olan('gecikti', 'bugun'),
+    yapilan,
+    yaklasan: olan('yaklasan'),
+    siradaki:
+      rutinSirala(liste, bugun).find((r) => rutinDurumu(r, bugun, yakin) === 'rahat') ?? null,
+  };
+}
+
+/**
+ * Ekran açıkken işareti değişen iş yerinden oynamaz; oynarsa peş peşe dokunuşta parmağın
+ * altına başka iş gelir. `ilk` ekran açıldığındaki özettir.
+ */
+export function yerindeTut(simdi: GunOzeti, ilk: GunOzeti): GunOzeti {
+  type Grup = 'yapilacak' | 'yaklasan' | 'yapilan';
+  const gruplar: Grup[] = ['yapilacak', 'yaklasan', 'yapilan'];
+  const nerede = (o: GunOzeti, id: string) => gruplar.find((g) => o[g].some((r) => r.id === id));
+  const sira = gruplar.flatMap((g) => ilk[g].map((r) => r.id));
+  const yeni: Record<Grup, Rutin[]> = { yapilacak: [], yaklasan: [], yapilan: [] };
+  for (const g of gruplar)
+    for (const r of simdi[g]) {
+      const eski = nerede(ilk, r.id);
+      yeni[eski && (eski === 'yapilan') !== (g === 'yapilan') ? eski : g].push(r);
+    }
+  const yer = (r: Rutin) => {
+    const i = sira.indexOf(r.id);
+    return i < 0 ? sira.length : i;
+  };
+  for (const g of gruplar) yeni[g].sort((a, b) => yer(a) - yer(b));
+  return { ...yeni, siradaki: simdi.siradaki };
+}
+
+/** Her gün yapılan rutinde ara vermeden süren gün sayısı; bugün henüz yapılmadıysa bozulmaz. */
+export function gunSerisi(r: Rutin, bugun: string): number {
+  const yapilan = new Set(r.kayitlar);
+  let gun = yapilan.has(bugun) ? bugun : gunEkle(bugun, -1);
+  let n = 0;
+  while (yapilan.has(gun)) {
+    n++;
+    gun = gunEkle(gun, -1);
+  }
+  return n;
+}
+
+/** Gerçekte ortalama kaç günde bir yapıldığı; üç kayıttan azsa bilinmez. */
+export function ortalamaAralik(r: Rutin): number | null {
+  const son = r.kayitlar[0];
+  const ilk = r.kayitlar.at(-1);
+  if (!son || !ilk || r.kayitlar.length < 3) return null;
+  return Math.round(gunFarki(ilk, son) / (r.kayitlar.length - 1));
+}
+
+export const rutinErtele = (liste: Rutin[], id: string, tarih: string | undefined): Rutin[] =>
+  liste.map((r) => (r.id === id ? { ...r, ertele: tarih } : r));
+
 export function rutinYaptim(liste: Rutin[], id: string, tarih: string): Rutin[] {
   return liste.map((r) => {
     if (r.id !== id) return r;
     const benzersiz = [...new Set([tarih, ...r.kayitlar])].sort((a, b) => b.localeCompare(a));
-    return { ...r, kayitlar: benzersiz };
+    return { ...r, kayitlar: benzersiz, ertele: undefined };
   });
 }
 
@@ -209,6 +333,7 @@ export function rutinEkle(
     ad: string;
     kategori: RutinKategorisi;
     periyotGun: number;
+    gunler?: number[] | undefined;
     bugun: string;
     sonTarih?: string | undefined;
     sarf?: string | undefined;
@@ -225,6 +350,7 @@ export function rutinEkle(
     periyotGun: Math.max(1, Math.min(3650, Math.round(veri.periyotGun))),
     kayitlar: veri.sonTarih ? [veri.sonTarih] : [],
     eklenme: veri.bugun,
+    ...(veri.gunler?.length ? { gunler: veri.gunler } : {}),
     ...(veri.sarf?.trim() ? { sarf: veri.sarf.trim() } : {}),
     ...(veri.not?.trim() ? { not: veri.not.trim() } : {}),
   };
@@ -234,7 +360,7 @@ export function rutinEkle(
 export function rutinGuncelle(
   liste: Rutin[],
   id: string,
-  degisiklik: Partial<Pick<Rutin, 'ad' | 'kategori' | 'periyotGun' | 'sarf' | 'not'>>,
+  degisiklik: Partial<Pick<Rutin, 'ad' | 'kategori' | 'periyotGun' | 'gunler' | 'sarf' | 'not'>>,
 ): Rutin[] {
   return liste.map((r) => {
     if (r.id !== id) return r;
@@ -243,22 +369,32 @@ export function rutinGuncelle(
       degisiklik.periyotGun !== undefined
         ? Math.max(1, Math.min(3650, Math.round(degisiklik.periyotGun)))
         : r.periyotGun;
-    const sarf = degisiklik.sarf !== undefined ? degisiklik.sarf.trim() || undefined : r.sarf;
-    const not = degisiklik.not !== undefined ? degisiklik.not.trim() || undefined : r.not;
+    // Alan verilip boş bırakıldıysa silinir; hiç verilmediyse eskisi kalır.
+    const verildi = (alan: keyof typeof degisiklik) => Object.hasOwn(degisiklik, alan);
+    const sarf = verildi('sarf') ? degisiklik.sarf?.trim() || undefined : r.sarf;
+    const not = verildi('not') ? degisiklik.not?.trim() || undefined : r.not;
+    const gunler = verildi('gunler') ? degisiklik.gunler : r.gunler;
     return {
       ...r,
       ad,
       kategori: degisiklik.kategori ?? r.kategori,
       periyotGun,
-      ...(sarf ? { sarf } : { sarf: undefined }),
-      ...(not ? { not } : { not: undefined }),
+      gunler: gunler?.length ? gunler : undefined,
+      sarf,
+      not,
     };
   });
 }
 
 export const rutinSil = (liste: Rutin[], id: string): Rutin[] => liste.filter((r) => r.id !== id);
 
-export function sablondanEkle(liste: Rutin[], sablonIdler: string[], bugun: string): Rutin[] {
+export function sablondanEkle(
+  liste: Rutin[],
+  sablonIdler: string[],
+  bugun: string,
+  /** Şablon kimliği → en son yapıldığı gün. */
+  sonTarihler: Readonly<Record<string, string | undefined>> = {},
+): Rutin[] {
   const mevcut = new Set(liste.map((r) => r.id));
   let sonuc = [...liste];
   for (const id of sablonIdler) {
@@ -271,6 +407,7 @@ export function sablondanEkle(liste: Rutin[], sablonIdler: string[], bugun: stri
       kategori: s.kategori,
       periyotGun: s.periyotGun,
       bugun,
+      sonTarih: sonTarihler[id],
       sarf: s.sarf,
     });
     mevcut.add(id);
@@ -280,29 +417,39 @@ export function sablondanEkle(liste: Rutin[], sablonIdler: string[], bugun: stri
 
 const duz = (tarih: string) => tarih.replaceAll('-', '');
 
+const ICS_GUN = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+export const HATIRLATMA_SAATI = '09:00';
+
 /** Rutinlerin sıradaki tarihlerini iCalendar (.ics) olarak dışa aktarır. */
-export function rutinTakvimi(liste: Rutin[], bugun: string): string | null {
+export function rutinTakvimi(
+  liste: Rutin[],
+  bugun: string,
+  saat = HATIRLATMA_SAATI,
+): string | null {
   if (liste.length === 0) return null;
   const damga = `${duz(bugun)}T000000Z`;
+  const [sa = 9, dk = 0] = saat.split(':').map(Number);
   const satirlar = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     `PRODID:-//${UYGULAMA.id}//TR`,
     ...liste.flatMap((r) => {
       const tarih = sonrakiTarih(r);
-      const hedef = tarih < bugun ? bugun : tarih;
+      const hedef = uygunGun(tarih < bugun ? bugun : tarih, r.gunler);
       return [
         'BEGIN:VEVENT',
         `UID:${r.id}@${UYGULAMA.id}`,
         `DTSTAMP:${damga}`,
         `DTSTART;VALUE=DATE:${duz(hedef)}`,
         `DTEND;VALUE=DATE:${duz(gunEkle(hedef, 1))}`,
-        `RRULE:FREQ=DAILY;INTERVAL=${r.periyotGun}`,
+        r.gunler?.length
+          ? `RRULE:FREQ=WEEKLY;BYDAY=${r.gunler.map((g) => ICS_GUN[g]).join(',')}`
+          : `RRULE:FREQ=DAILY;INTERVAL=${r.periyotGun}`,
         `SUMMARY:${kacir(r.ad)}`,
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
-        `DESCRIPTION:${kacir(`${r.ad} (${periyotMetni(r.periyotGun)})`)}`,
-        'TRIGGER:PT9H',
+        `DESCRIPTION:${kacir(`${r.ad} (${siklikMetni(r)})`)}`,
+        `TRIGGER:PT${sa}H${dk}M`,
         'END:VALARM',
         'END:VEVENT',
       ];

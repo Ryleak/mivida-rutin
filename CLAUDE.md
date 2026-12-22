@@ -24,7 +24,7 @@ Astro 7 (statik), Preact 11, TypeScript 6, zod 4, Vitest 5, pnpm 12. Yayın: Git
 4. Bütün depolama ve önbellek adları `mivida-rutin` önekini taşır (`src/lib/kimlik.ts`); alan adı diğer projelerle ortaktır.
 
 **Hesap ve içerik**
-5. Sonraki tarih saklanmaz; son yapılan günden hesaplanır.
+5. Sonraki tarih saklanmaz; son yapılan günden hesaplanır. Yalnız kullanıcının elle ertelediği gün tutulur, yapılınca silinir. → ADR-0011
 6. Tahlil bilgisi geneldir, tanı koymaz; laboratuvarın kendi aralığı her zaman önce gelir.
 
 **Güvenlik**

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { rutinTakvimi, rutinYaptim } from '../lib/rutin';
+import { rutinYaptim } from '../lib/rutin';
 import {
   ayBasligi,
   ayIzgarasi,
@@ -10,15 +10,14 @@ import {
   type TakvimOlayi,
 } from '../lib/takvimGorunum';
 import { GUN_KISA, gunEkle, HAFTA, haftaninGunu } from '../lib/tarih';
-import { UYGULAMA } from '../lib/kimlik';
-import { indir } from './indir';
-import { Ok } from './Kart';
+import Kart, { Ok } from './Kart';
 import type { EkranOzellik } from './ortak';
 import Pencere from './Pencere';
 
 function GunNoktalari({ olaylar }: { olaylar: TakvimOlayi[] | undefined }) {
-  if (!olaylar || olaylar.length === 0) return <span class="takvim-noktalar" aria-hidden="true" />;
-  const durumlar = [...new Set(olaylar.map((o) => o.durum))].slice(0, 3);
+  const gorunen = (olaylar ?? []).filter((o) => !(o.herGun && o.durum === 'tahmini'));
+  if (gorunen.length === 0) return <span class="takvim-noktalar" aria-hidden="true" />;
+  const durumlar = [...new Set(gorunen.map((o) => o.durum))].slice(0, 3);
   return (
     <span class="takvim-noktalar" aria-hidden="true">
       {durumlar.map((d) => (
@@ -68,8 +67,6 @@ export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
       setGorunenAy(yeniAy);
     }
   };
-
-  const ics = rutinTakvimi(durum.rutinler ?? [], bugun);
 
   const rutinTamamla = (o: TakvimOlayi) => {
     if (!o.rutinId) return;
@@ -158,9 +155,9 @@ export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
                 </span>
                 <Ok />
               </a>
-              {o.durum !== 'yapildi' && (
+              {(o.durum === 'gecikti' || o.durum === 'planli') && (
                 <button type="button" class="rutin-yaptim-kucuk" onClick={() => rutinTamamla(o)}>
-                  Yaptım
+                  {secili === bugun ? 'Yaptım' : 'Bugün yaptım'}
                 </button>
               )}
             </li>
@@ -168,14 +165,8 @@ export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
         </ul>
       )}
 
-      {ics && (
-        <button
-          type="button"
-          class="dugme ikincil"
-          onClick={() => indir(ics, `${UYGULAMA.id}.ics`, 'text/calendar')}
-        >
-          Rutinleri telefon takvimine ekle
-        </button>
+      {(durum.rutinler ?? []).length > 0 && (
+        <Kart href="#ayarlar" ad="Telefonun hatırlatsın" ozet="Saatini seç, takvimine ekle" />
       )}
 
       {ayAcik && (

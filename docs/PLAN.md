@@ -10,3 +10,16 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Eski kaydın ilk açılışta ve yedek dosyasından taşınması
 - [ ] İlk yayın (ana dala gönderme, GitHub Pages ayarı)
 - [ ] Telefonda bir hafta kullanıp eksikleri yazma
+
+## Faz 2: Günlük kullanım
+- [x] Bugün ekranı: kalan iş, günün halkası, yaklaşanlar, bugün yapılanlar
+- [x] Bütün rutinler ayrı sekmede, kategoriye göre
+- [x] Erteleme (ADR-0011) ve haftanın belirli günleri
+- [x] Hazır listeden eklerken “en son ne zaman” sorusu
+- [x] Ayarlar: cihaza göre tema, yaklaşan gün sayısı, hatırlatma saati; bulut kendi sayfasında
+- [x] Kendi ikonu (halka içinde M) ve ondan gelen renkler; kırmızı yalnız geciken ve silen için (ADR-0012)
+- [x] Geri dönünce liste kaldığı yerden sürer
+- [x] 320 ve 375 px’te, iki temada tarayıcıda gezildi
+- [x] Takvimde sonraki tekrarlar da görünür
+- [ ] iPhone’da gerçek cihazda deneme
+- [ ] Ana dala birleştirme

@@ -13,6 +13,17 @@ export const durumSemasi = z.looseObject({
   tahliller: tahlillerSemasi.optional(),
   /** Bazı tahlillerin yaygın aralığı buna göre değişir. */
   cinsiyet: cinsiyetSemasi.optional(),
+  ayarlar: z
+    .looseObject({
+      /** Kaç gün kala yaklaşan sayılır. */
+      yaklasanGun: z.number().int().min(0).max(30).optional(),
+      /** Telefon takvimindeki hatırlatmanın saati, "09:00". */
+      hatirlatmaSaati: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .optional(),
+    })
+    .optional(),
   /** Doktora sorulacaklar ve cevapları. */
   doktorSorulari: z.array(doktorSorusuSemasi).optional(),
 });

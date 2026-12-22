@@ -15,40 +15,47 @@
   --ic: 14px;
   --ara: 10px;
   --kose: 16px;
-  /* Açık tema: saf beyaz kartlar, ince gri çizgiler, canlı atletik kırmızı vurgu. */
-  --bg: #fafafa;
+  /* Açık tema: ikonun kremi zemin, mavisi vurgu ve yazı, sarısı küçük işaret. Kırmızı yalnız geciken ve silen içindir. */
+  --bg: #fbf7f0;
   --yuz: #ffffff;
-  --yuz2: #f1f1f4;
-  --cizgi: #e5e5ea;
-  --yazi: #111114;
-  --soluk: #63636b;
-  --ana: #d0222a;
+  --yuz2: #e9eff8;
+  --cizgi: #dfe4ec;
+  --yazi: #12203a;
+  --soluk: #56617a;
+  --ana: #1f5fae;
   /* Vurgu renginde yazı; koyu temada dolgudan açıktır, ikisi de 4,5 kontrastı tutar. */
-  --ana-yazi: #d0222a;
+  --ana-yazi: #1f5fae;
   --ana-ust: #ffffff;
-  --sahne: #17171a;
+  --sahne: #14284a;
   --sahne-yazi: #ffffff;
-  --sahne-soluk: #a1a1aa;
+  --sahne-soluk: #a9b8d0;
+  --sahne-ana: #82b4f5;
   --kotu: #c41d24;
+  /* Beyaz yazı taşıyan kırmızı dolgu. */
+  --gecikti: #c41d24;
   --hardal: #f59e0b;
+  /* İkondaki nokta. */
+  --nokta: #f6b73c;
   --golge: 0 2px 10px rgba(0, 0, 0, 0.04);
   --golge-ust: 0 6px 24px rgba(0, 0, 0, 0.08);
   color-scheme: light;
 }
 [data-tema='koyu'] {
-  --bg: #0e0e10;
-  --yuz: #18181c;
-  --yuz2: #242429;
-  --cizgi: #2f2f37;
-  --yazi: #f4f4f6;
-  --soluk: #a1a1ac;
-  --ana: #db2b33;
-  --ana-yazi: #ff6168;
+  --bg: #0b1424;
+  --yuz: #131f34;
+  --yuz2: #1c2b45;
+  --cizgi: #2b3c5b;
+  --yazi: #fff8f0;
+  --soluk: #a9b5ca;
+  --ana: #3275cd;
+  --ana-yazi: #82b4f5;
   --ana-ust: #ffffff;
-  --sahne: #1d1d22;
+  --sahne: #1c3158;
   --sahne-yazi: #ffffff;
-  --sahne-soluk: #a1a1ac;
+  --sahne-soluk: #a9b8d0;
+  --sahne-ana: #82b4f5;
   --kotu: #ff6b6b;
+  --gecikti: #d42a32;
   --hardal: #fbbf24;
   --golge: 0 2px 10px rgba(0, 0, 0, 0.28);
   --golge-ust: 0 6px 24px rgba(0, 0, 0, 0.5);
@@ -464,7 +471,7 @@ a.cip {
   color: var(--soluk);
 }
 .kartlar .dikkat {
-  border-color: var(--ana);
+  border-color: var(--gecikti);
 }
 .kart:active,
 .kartlar a:active {

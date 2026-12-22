@@ -1,9 +1,10 @@
 import { adresYap } from './adres';
 import type { Durum } from './depo';
-import { kalanGun, kalanGunMetni, sonrakiTarih } from './rutin';
+import { herGunMu, kalanGun, kalanGunMetni, siklikMetni, sonrakiTarih, tekrarlar } from './rutin';
 import { gunEkle, haftaninGunu, tarihYap } from './tarih';
 
-export type OlayDurumu = 'yapildi' | 'planli' | 'gecikti';
+/** 'tahmini': sıradakinden sonraki tekrar; iş erken ya da geç yapılırsa kayar. */
+export type OlayDurumu = 'yapildi' | 'planli' | 'gecikti' | 'tahmini';
 
 export interface TakvimOlayi {
   id: string;
@@ -13,6 +14,8 @@ export interface TakvimOlayi {
   alt: string;
   href: string;
   rutinId?: string;
+  /** Her gün yapılan işin tekrarı; her güne nokta koymamak için ayrılır. */
+  herGun?: boolean;
 }
 
 export interface AyHucresi {
@@ -111,9 +114,20 @@ export function takvimOlaylari(
         rutinId: r.id,
       });
     }
+    for (const t of tekrarlar(r, baslangic, bitis, bugun))
+      olaylar.push({
+        id: `rutin-tekrar:${r.id}:${t}`,
+        tarih: t,
+        durum: 'tahmini',
+        baslik: r.ad,
+        alt: `Tekrar · ${siklikMetni(r)}`,
+        href: adresYap('rutin-detay', r.id),
+        rutinId: r.id,
+        herGun: herGunMu(r),
+      });
   }
 
-  const oncelik: Record<OlayDurumu, number> = { gecikti: 0, planli: 1, yapildi: 2 };
+  const oncelik: Record<OlayDurumu, number> = { gecikti: 0, planli: 1, tahmini: 2, yapildi: 3 };
   return olaylar.sort((a, b) => {
     const t = a.tarih.localeCompare(b.tarih);
     if (t !== 0) return t;

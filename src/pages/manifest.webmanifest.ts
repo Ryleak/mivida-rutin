@@ -11,8 +11,8 @@ export const GET = () =>
       start_url: yol(),
       scope: yol(),
       display: 'standalone',
-      background_color: '#fafafa',
-      theme_color: '#fafafa',
+      background_color: '#fbf7f0',
+      theme_color: '#fbf7f0',
       icons: [
         { src: yol('ikon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: yol('ikon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
