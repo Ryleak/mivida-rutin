@@ -892,3 +892,10 @@ label.modul-satir {
 .makrolar > div:not(.dikkat) dd {
   color: var(--yazi);
 }
+
+.adimlar {
+  display: grid;
+  gap: var(--ara);
+  margin: 0;
+  padding-left: 1.4em;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aboneTakvimi,
   ertelenen,
   gecenGunMetni,
   gunOzeti,
@@ -137,6 +138,24 @@ describe('haftanın günleri', () => {
     expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=TH,MO');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261217');
     expect(ics).toContain('TRIGGER:PT21H30M');
+  });
+});
+
+describe('abone takvimi', () => {
+  it('adı ve saat dilimi yazar, not ve geçmiş günler girmez', () => {
+    const r = rutin({ ad: 'Filtre', kayitlar: ['2026-12-10', '2026-11-30'], not: 'gizli not' });
+    const ics = aboneTakvimi([r], BUGUN, 'Europe/Istanbul');
+    expect(ics).toContain('X-WR-TIMEZONE:Europe/Istanbul');
+    expect(ics).toContain('SUMMARY:Filtre');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20261217');
+    expect(ics).not.toContain('gizli');
+    expect(ics).not.toContain('20261130');
+  });
+
+  it('rutin kalmayınca boş takvim döner', () => {
+    const ics = aboneTakvimi([], BUGUN, 'Europe/Istanbul');
+    expect(ics).toContain('END:VCALENDAR');
+    expect(ics).not.toContain('VEVENT');
   });
 });
 

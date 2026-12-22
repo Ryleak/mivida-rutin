@@ -19,7 +19,7 @@ Astro 7 (statik), Preact 11, TypeScript 6, zod 4, Vitest 5, pnpm 12. Yayın: Git
 
 **Veri (ADR-0002)**
 1. Kullanıcının verisi kendi cihazında durur. Repoya kişisel rutin ya da tahlil sonucu girmez; yalnız genel öneriler ve tahlil tanımları girer.
-2. Cihazdan dışarı çıkan yedek ya dosya olarak indirilir ya da kullanıcının kendi GitHub hesabındaki gizli Gist’e gider; başka yere gitmez. → ADR-0006
+2. Cihazdan dışarı çıkan yedek ya dosya olarak indirilir ya da kullanıcının kendi GitHub hesabındaki gizli Gist’e gider; başka yere gitmez. → ADR-0006 Kullanıcı açarsa rutinlerin takvimi ayrı bir gizli Gist’e yazılır ve Google Takvim oradan okur; tahlil bu dosyaya girmez. → ADR-0013
 3. Okunamayan kayıt silinmez; kurtarma anahtarına taşınır.
 4. Bütün depolama ve önbellek adları `mivida-rutin` önekini taşır (`src/lib/kimlik.ts`); alan adı diğer projelerle ortaktır.
 

@@ -26,4 +26,6 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 
 ## Faz 3: Hatırlatma
 - [x] Bilgisayarda bildirim: sayfa sekmede açık kaldıkça, seçilen saatte günde bir kez
+- [x] Google Takvim aboneliği: ayrı gizli Gist, kendiliğinden güncellenir (ADR-0013)
+- [ ] Google’ın değişikliği ne kadar sürede aldığını ölçme
 - [ ] Telefonda bildirim: uygulama kapalıyken göndermek sunucu ister; şimdilik telefon takvimi

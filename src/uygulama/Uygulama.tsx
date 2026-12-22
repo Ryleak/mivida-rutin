@@ -10,15 +10,18 @@ import { BilgiKonu, bilgiBasligi } from './Bilgi';
 import BildirimAyari from './BildirimAyari';
 import Bugun from './Bugun';
 import Bulut, { BulutUyarisi } from './Bulut';
+import GoogleTakvim from './GoogleTakvim';
 import { indir } from './indir';
 import Kabuk, { type Sekme } from './Kabuk';
 import Karsilama from './Karsilama';
+import { Ok } from './Kart';
 import KurtarmaUyarisi from './KurtarmaUyarisi';
 import Rutinler, { RutinEkleme } from './Rutinler';
 import RutinSayfasi from './RutinSayfasi';
 import Secim from './Secim';
 import Tahliller, { TahlilGunu, TahlilSeyri, tahlilBasligi } from './Tahliller';
 import Takvim from './Takvim';
+import { takvimKaydet, takvimOku, useTakvimAbone } from './takvimAbone';
 import { useAdres } from './useAdres';
 import { useBildirim } from './useBildirim';
 import { useDurum } from './useDurum';
@@ -63,6 +66,7 @@ const EKRANLAR = {
   'bilgi-konu': { ad: 'Bilgi', ust: 'tahliller' },
   ayarlar: { ad: 'Ayarlar', ust: 'sekme' },
   bulut: { ad: 'Buluta kayıt', ust: 'ayarlar' },
+  google: { ad: 'Google Takvim', ust: 'ayarlar' },
 } as const satisfies Record<string, { ad: string; ust?: string }>;
 type Ekran = keyof typeof EKRANLAR;
 
@@ -77,6 +81,7 @@ export default function Uygulama() {
   const { ekran, detay } = useAdres(EKRANLAR, 'rutin');
   const { durum, bugun, degistir, bildirim } = useDurum();
   useBildirim(durum);
+  useTakvimAbone(durum, bugun);
   const ortak = { durum, bugun, degistir };
   const rutinler = durum.rutinler ?? [];
   const ayarlar = durum.ayarlar ?? {};
@@ -135,13 +140,18 @@ export default function Uygulama() {
         <RutinSayfasi key={detay} {...ortak} id={detay} geri={`#${sekme.current}`} />
       )}
       {ekran === 'bulut' && <Bulut {...ortak} />}
+      {ekran === 'google' && <GoogleTakvim {...ortak} />}
       {ekran === 'takvim' && <Takvim {...ortak} />}
       {ekran === 'tahliller' && <Tahliller {...ortak} />}
       {ekran === 'tahlil-gun' && <TahlilGunu key={detay} {...ortak} tarih={detay} />}
       {ekran === 'tahlil-seyir' && <TahlilSeyri key={detay} {...ortak} id={detay} />}
       {ekran === 'bilgi-konu' && <BilgiKonu id={detay} />}
       {ekran === 'ayarlar' && (
-        <Ayarlar {...ortak} silinecekler="Rutinlerin, tahlillerin ve doktor soruların">
+        <Ayarlar
+          {...ortak}
+          silinecekler="Rutinlerin, tahlillerin ve doktor soruların"
+          silince={() => takvimKaydet(null)}
+        >
           <section class="modul-grup">
             <h2 class="modul-grup-baslik">Rutinler</h2>
             <div class="modul-kartlar">
@@ -176,6 +186,17 @@ export default function Uygulama() {
                 />
               </label>
               <BildirimAyari />
+              <a class="modul-satir" href="#google">
+                <span>
+                  <b>Google Takvim</b>
+                  <small>
+                    {takvimOku()
+                      ? 'Hazır, değişiklikler gönderiliyor'
+                      : 'Değişiklikler kendiliğinden yansır'}
+                  </small>
+                </span>
+                <Ok />
+              </a>
               <button
                 type="button"
                 class="modul-satir"
@@ -186,8 +207,8 @@ export default function Uygulama() {
                 }}
               >
                 <span>
-                  <b>Hatırlatmaları telefon takvimine ekle</b>
-                  <small>Rutin ya da saat değişince yeniden ekle</small>
+                  <b>Telefon takvimine dosya olarak ekle</b>
+                  <small>Tek seferlik kopya; rutin değişince yeniden ekle</small>
                 </span>
               </button>
             </div>

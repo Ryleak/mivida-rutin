@@ -420,19 +420,14 @@ const duz = (tarih: string) => tarih.replaceAll('-', '');
 const ICS_GUN = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 export const HATIRLATMA_SAATI = '09:00';
 
-/** Rutinlerin sıradaki tarihlerini iCalendar (.ics) olarak dışa aktarır. */
-export function rutinTakvimi(
-  liste: Rutin[],
-  bugun: string,
-  saat = HATIRLATMA_SAATI,
-): string | null {
-  if (liste.length === 0) return null;
+function takvimYap(liste: Rutin[], bugun: string, saat: string, ek: string[] = []): string {
   const damga = `${duz(bugun)}T000000Z`;
   const [sa = 9, dk = 0] = saat.split(':').map(Number);
   const satirlar = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     `PRODID:-//${UYGULAMA.id}//TR`,
+    ...ek,
     ...liste.flatMap((r) => {
       const tarih = sonrakiTarih(r);
       const hedef = uygunGun(tarih < bugun ? bugun : tarih, r.gunler);
@@ -446,6 +441,8 @@ export function rutinTakvimi(
           ? `RRULE:FREQ=WEEKLY;BYDAY=${r.gunler.map((g) => ICS_GUN[g]).join(',')}`
           : `RRULE:FREQ=DAILY;INTERVAL=${r.periyotGun}`,
         `SUMMARY:${kacir(r.ad)}`,
+        // Ev işi günü dolu göstermesin.
+        'TRANSP:TRANSPARENT',
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
         `DESCRIPTION:${kacir(`${r.ad} (${siklikMetni(r)})`)}`,
@@ -458,3 +455,25 @@ export function rutinTakvimi(
   ];
   return satirlar.map(katla).join('\r\n') + '\r\n';
 }
+
+/** Rutinlerin sıradaki tarihlerini iCalendar (.ics) dosyası olarak dışa aktarır. */
+export const rutinTakvimi = (
+  liste: Rutin[],
+  bugun: string,
+  saat = HATIRLATMA_SAATI,
+): string | null => (liste.length === 0 ? null : takvimYap(liste, bugun, saat));
+
+/** Abone olunan takvim; rutin kalmayınca boş döner ki takvimdekiler de silinsin. */
+export const aboneTakvimi = (
+  liste: Rutin[],
+  bugun: string,
+  /** "Europe/Istanbul"; yazılmazsa Google bildirim saatini UTC sayar. */
+  dilim: string,
+  saat = HATIRLATMA_SAATI,
+): string =>
+  takvimYap(liste, bugun, saat, [
+    `X-WR-CALNAME:${UYGULAMA.ad}`,
+    `X-WR-TIMEZONE:${dilim}`,
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    'X-PUBLISHED-TTL:PT1H',
+  ]);

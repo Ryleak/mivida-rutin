@@ -10,5 +10,6 @@
 | [0010](0010-uce-ayrildi.md) | Mivida üçe ayrıldı: Spor, Yemek, Rutin |
 | [0011](0011-erteleme.md) | Ertelenen gün saklanır |
 | [0012](0012-rutin-ikonu.md) | Rutin'in kendi ikonu ve rengi |
+| [0013](0013-google-takvim.md) | Google Takvim aboneliği |
 
 Yeni ADR: yığın, veri yeri ya da CLAUDE.md §3 maddelerinden biri değişeceğinde.

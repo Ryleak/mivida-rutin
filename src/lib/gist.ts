@@ -57,7 +57,7 @@ export class BulutYeniHatasi extends Error {
 
 type Getir = typeof fetch;
 
-async function iste(anahtar: string, yol: string, secenek: RequestInit, getir: Getir) {
+export async function gistIste(anahtar: string, yol: string, secenek: RequestInit, getir: Getir) {
   let y: Response;
   try {
     y = await getir(`${ADRES}${yol}`, {
@@ -72,26 +72,33 @@ async function iste(anahtar: string, yol: string, secenek: RequestInit, getir: G
   } catch {
     throw new Error('GitHub’a ulaşılamadı. İnternetini denetle.');
   }
-  if (y.status === 404) return null;
+  if (y.status === 404 || y.status === 204) return null;
   if (y.status === 401 || y.status === 403)
     throw new Error('GitHub anahtarı geçersiz ya da Gist yetkisi yok.');
   if (!y.ok) throw new Error(`GitHub isteği kabul etmedi (${y.status}).`);
   return (await y.json()) as unknown;
 }
 
-async function bul(ayar: GistAyari, getir: Getir): Promise<Gist | null> {
+/** Kimliğiyle, yoksa içindeki dosyanın adıyla bulur. */
+export async function gistBul(
+  ayar: { anahtar: string; id?: string | undefined },
+  dosya: string,
+  getir: Getir,
+): Promise<Gist | null> {
   if (ayar.id) {
-    const g = await iste(ayar.anahtar, `/${encodeURIComponent(ayar.id)}`, {}, getir);
+    const g = await gistIste(ayar.anahtar, `/${encodeURIComponent(ayar.id)}`, {}, getir);
     if (g) return gistSemasi.parse(g);
   }
-  // Yeni cihaz: yedek, dosya adından bulunur.
+  // Yeni cihaz: dosya adından bulunur.
   for (let sayfa = 1; sayfa <= 10; sayfa++) {
     const l = z
       .array(gistSemasi)
-      .parse((await iste(ayar.anahtar, `?per_page=100&page=${sayfa}`, {}, getir)) ?? []);
-    const g = l.find((x) => Object.hasOwn(x.files, DOSYA));
+      .parse((await gistIste(ayar.anahtar, `?per_page=100&page=${sayfa}`, {}, getir)) ?? []);
+    const g = l.find((x) => Object.hasOwn(x.files, dosya));
     if (g)
-      return gistSemasi.parse(await iste(ayar.anahtar, `/${encodeURIComponent(g.id)}`, {}, getir));
+      return gistSemasi.parse(
+        await gistIste(ayar.anahtar, `/${encodeURIComponent(g.id)}`, {}, getir),
+      );
     if (l.length < 100) break;
   }
   return null;
@@ -126,14 +133,14 @@ export async function bulutaYaz(
 ): Promise<GistAyari> {
   if (new TextEncoder().encode(icerik).length > SINIR_BAYT)
     throw new Error('Verin bulut sınırını (10 MB) aştı. Ayarlar’dan dosya olarak yedek al.');
-  const var_ = await bul(ayar, getir);
+  const var_ = await gistBul(ayar, DOSYA, getir);
   if (var_ && var_.updated_at !== ayar.surum && !zorla) {
     // Uygulama tam kayıt sırasında kapandıysa buluttaki bu cihazın kendi yazdığıdır; sorulmaz.
     const eldeki = var_.files[DOSYA]?.content;
     if (eldeki !== undefined && ayniIcerik(eldeki, icerik)) return sonAyar(ayar, var_);
     throw new BulutYeniHatasi();
   }
-  const g = await iste(
+  const g = await gistIste(
     ayar.anahtar,
     var_ ? `/${encodeURIComponent(var_.id)}` : '',
     {
@@ -151,7 +158,7 @@ export async function bulutaYaz(
 
 /** Bulutta bu cihazın bilmediği bir kayıt var mı; hiçbir şeyi değiştirmez. */
 export async function bulutYeniMi(ayar: GistAyari, getir: Getir = fetch): Promise<boolean> {
-  const g = await bul(ayar, getir);
+  const g = await gistBul(ayar, DOSYA, getir);
   return g !== null && g.updated_at !== ayar.surum;
 }
 
@@ -159,7 +166,7 @@ export async function buluttanOku(
   ayar: GistAyari,
   getir: Getir = fetch,
 ): Promise<{ ayar: GistAyari; icerik: string }> {
-  const g = await bul(ayar, getir);
+  const g = await gistBul(ayar, DOSYA, getir);
   const dosya = g?.files[DOSYA];
   if (!g || !dosya) throw new Error('Bulutta yedek bulunamadı.');
   if (!dosya.truncated && dosya.content !== undefined)

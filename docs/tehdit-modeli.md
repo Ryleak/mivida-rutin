@@ -11,3 +11,4 @@ Varlık: cihazdaki sağlıkla ilgili kişisel veri. Sunucu yoktur. Güven sını
 | Tarayıcı verisinin silinmesi | Yedek indirme | Var |
 | Gist anahtarının ele geçmesi | Yalnız `gist` yetkili anahtar | Açık risk: veri şifresiz, anahtar ortak alan adında durur (ADR-0006) |
 | Gist bağlantısının başkasına geçmesi | Gizli Gist, arayüzde uyarı | Açık risk: bağlantıyı bilen okur (ADR-0006) |
+| Takvim adresinin başkasına geçmesi | Yedekten ayrı gizli Gist; yalnız rutin adı ve tarihi; arayüzde uyarı | Açık risk: adresi bilen ve Google rutin adlarını görür (ADR-0013) |
