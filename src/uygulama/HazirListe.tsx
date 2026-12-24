@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { periyotMetni, RUTIN_KATEGORILERI, RUTIN_SABLONLARI } from '../lib/rutin';
+import { RUTIN_KATEGORILERI, RUTIN_SABLONLARI, siklikMetni } from '../lib/rutin';
 import { gunEkle } from '../lib/tarih';
 import Pencere from './Pencere';
 
@@ -117,7 +117,7 @@ export default function HazirListe({
                     <span>
                       <b>{s.ad}</b>
                       <small>
-                        {periyotMetni(s.periyotGun)}
+                        {siklikMetni(s)}
                         {var_ ? ' · Zaten listende' : ''}
                       </small>
                     </span>

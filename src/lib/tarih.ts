@@ -19,6 +19,24 @@ export function tarihYap(yil: number, ay: number, gun: number): string | null {
   return Number.isNaN(zaman) || iso(zaman) !== t ? null : t;
 }
 
+/** Ayın o günü; ay kısaysa son günü. */
+export const ayinGunu = (yil: number, ay: number, gun: number): string =>
+  tarihYap(yil, ay, gun) ?? ayinGunu(yil, ay, gun - 1);
+
+export const AY_ADI = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+];
 export const GUN_KISA = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 /** Ekranda hafta pazartesi başlar. */
 export const HAFTA = [1, 2, 3, 4, 5, 6, 0];

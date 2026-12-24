@@ -590,6 +590,7 @@ export function TahlilSeyri({ durum, id }: EkranOzellik & { id: string }) {
               seri={seri.map((s) => ({ tarih: s.tarih, deger: s.deger }))}
               birim={t.birim}
               ad={t.ad}
+              aralik={son.aralik}
             />
           )}
         </section>

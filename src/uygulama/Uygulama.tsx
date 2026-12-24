@@ -69,7 +69,7 @@ const EKRANLAR = {
   'bilgi-konu': { ad: 'Bilgi', ust: 'tahliller' },
   ayarlar: { ad: 'Ayarlar', ust: 'sekme' },
   bulut: { ad: 'Buluta kayıt', ust: 'ayarlar' },
-  google: { ad: 'Google Takvim', ust: 'ayarlar' },
+  google: { ad: 'Takvim aboneliği', ust: 'ayarlar' },
 } as const satisfies Record<string, { ad: string; ust?: string }>;
 type Ekran = keyof typeof EKRANLAR;
 
@@ -191,7 +191,7 @@ export default function Uygulama() {
               <BildirimAyari />
               <a class="modul-satir" href="#google">
                 <span>
-                  <b>Google Takvim</b>
+                  <b>iPhone ve Google Takvim</b>
                   <small>
                     {takvimOku()
                       ? 'Hazır, değişiklikler gönderiliyor'

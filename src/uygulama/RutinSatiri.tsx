@@ -11,19 +11,28 @@ import {
 import { Ok } from './Kart';
 import type { EkranOzellik } from './ortak';
 
+/** Bugün konan işaretin sildiği ertelemeler; yalnız uygulama açıkken hatırlanır (ADR-0011). */
+const silinenErteleme = new Map<string, { gun: string; ertele: string | undefined }>();
+
 /** Bugünün işaretini koyar; zaten varsa kaldırır. */
 export function bugunIsaretle({ durum, bugun, degistir }: EkranOzellik, r: Rutin) {
   const liste = durum.rutinler ?? [];
   const vardi = r.kayitlar.includes(bugun);
   // Titreşim yalnız iş bitince; desteklemeyen telefonda sessiz geçer.
   if (!vardi) navigator.vibrate?.(12);
-  degistir(
+  const eski = silinenErteleme.get(r.id);
+  const oldu = degistir(
     {
       ...durum,
-      rutinler: (vardi ? rutinKayitSil : rutinYaptim)(liste, r.id, bugun),
+      rutinler: vardi
+        ? rutinKayitSil(liste, r.id, bugun, eski?.gun === bugun ? eski.ertele : undefined)
+        : rutinYaptim(liste, r.id, bugun),
     },
     vardi ? `${r.ad}: işaret kaldırıldı.` : `${r.ad}: yapıldı.`,
   );
+  if (!oldu) return;
+  if (vardi) silinenErteleme.delete(r.id);
+  else silinenErteleme.set(r.id, { gun: bugun, ertele: r.ertele });
 }
 
 /** Soldaki daire işaretler, satırın kalanı rutinin sayfasını açar. */

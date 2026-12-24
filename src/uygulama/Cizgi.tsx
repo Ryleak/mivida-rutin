@@ -9,8 +9,18 @@ export const tarihYaz = (t: string) =>
   new Date(`${t}T00:00:00`).toLocaleDateString('tr', { day: 'numeric', month: 'short' });
 export const sayiYaz = (n: number) => n.toLocaleString('tr', { maximumFractionDigits: 1 });
 
-/** Tek seri; noktaya dokununca o günün değeri yazar. */
-export default function Cizgi({ seri, birim, ad }: { seri: Nokta[]; birim: string; ad: string }) {
+/** Tek seri; noktaya dokununca o günün değeri yazar. Boyalı alan beklenen aralıktır. */
+export default function Cizgi({
+  seri,
+  birim,
+  ad,
+  aralik,
+}: {
+  seri: Nokta[];
+  birim: string;
+  ad: string;
+  aralik?: { alt?: number; ust?: number } | undefined;
+}) {
   const [secili, setSecili] = useState<number | null>(null);
   const i = Math.min(secili ?? seri.length - 1, seri.length - 1);
   const n = seri[i];
@@ -19,19 +29,34 @@ export default function Cizgi({ seri, birim, ad }: { seri: Nokta[]; birim: strin
   const sure = Date.parse(seri.at(-1)?.tarih ?? n.tarih) - ilk || 1;
   const degerler = seri.map((x) => x.deger);
   const [az, cok] = [Math.min(...degerler), Math.max(...degerler)];
-  const acik = cok - az || 1;
+  // Aşılan sınır da görünsün; aşılmayan uzak sınır çizgiyi ezmesin diye ölçeğe katılmaz.
+  const alt = aralik?.alt ?? -Infinity;
+  const ust = aralik?.ust ?? Infinity;
+  const taban = az < alt ? Math.min(az, alt) : az;
+  const tavan = cok > ust ? cok : az < alt ? Math.max(cok, alt) : cok;
+  const dip = cok > ust ? Math.min(taban, ust) : taban;
+  const acik = tavan - dip || 1;
+  const yer = (d: number) => 88 - ((d - dip) / acik) * 72;
+  const bantUst = ust < tavan ? yer(ust) : 8;
+  const bantAlt = alt > dip ? yer(alt) : 96;
   const nokta = seri.map((x) => ({
     x: 12 + ((Date.parse(x.tarih) - ilk) / sure) * 296,
-    y: 88 - ((x.deger - az) / acik) * 72,
+    y: yer(x.deger),
   }));
   const s = nokta[i] ?? { x: 0, y: 0 };
   return (
     <figure class="cizgi">
       <figcaption>
-        <b>
-          {sayiYaz(n.deger)} {birim}
-        </b>
-        <span class="soluk">{tarihYaz(n.tarih)}</span>
+        {secili === null ? (
+          <span class="soluk">Değeri görmek için noktaya dokun</span>
+        ) : (
+          <>
+            <b>
+              {sayiYaz(n.deger)} {birim}
+            </b>
+            <span class="soluk">{tarihYaz(n.tarih)}</span>
+          </>
+        )}
       </figcaption>
       <svg
         viewBox="0 0 320 100"
@@ -47,6 +72,7 @@ export default function Cizgi({ seri, birim, ad }: { seri: Nokta[]; birim: strin
           setSecili(yakin);
         }}
       >
+        {aralik && <rect class="bant" x="12" y={bantUst} width="296" height={bantAlt - bantUst} />}
         <path class="taban" d="M12 96H308" />
         <path class="imlec" d={`M${s.x} 8V96`} />
         <polyline points={nokta.map((p) => `${p.x},${p.y}`).join(' ')} />
@@ -61,6 +87,7 @@ export default function Cizgi({ seri, birim, ad }: { seri: Nokta[]; birim: strin
         </span>
         <span>{tarihYaz(seri.at(-1)?.tarih ?? '')}</span>
       </div>
+      {aralik && <small class="soluk">Boyalı alan beklenen aralık</small>}
     </figure>
   );
 }

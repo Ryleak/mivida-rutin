@@ -13,6 +13,7 @@ Kullanıcı isterse rutinlerin takvimi (`mivida-rutin.ics`) kendi GitHub hesabı
 - Rutin adlarını Google da görür. Adresi bilen herkes okuyabilir; arayüz söyler.
 - Google takvimi kendi istediği sıklıkta okur; değişiklik saatler, bazen bir gün sonra görünür.
 - Google dosyadaki alarmı yok sayar; bildirim saati Google Takvim'de bir kez seçilir.
+- Aynı adrese iPhone Takvimi de abone olabilir (`webcal:`). Google'dan farklı olarak dosyadaki alarmı kullanabilir; gerçek cihazda henüz denenmedi (2026-12-24).
 - Uygulama açılmadan geçen günlerde geciken iş takvimde ileri taşınmaz.
 
 ## Reddedilen seçenekler

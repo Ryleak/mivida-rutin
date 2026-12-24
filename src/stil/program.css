@@ -787,6 +787,13 @@ details a {
   align-items: baseline;
   gap: 8px;
 }
+.cizgi figcaption {
+  min-height: 44px;
+}
+.cizgi .bant {
+  fill: var(--ana);
+  opacity: 0.14;
+}
 .cizgi figcaption b {
   font-size: var(--y-xxl);
 }

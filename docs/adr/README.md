@@ -11,5 +11,6 @@
 | [0011](0011-erteleme.md) | Ertelenen gün saklanır |
 | [0012](0012-rutin-ikonu.md) | Rutin'in kendi ikonu ve rengi |
 | [0013](0013-google-takvim.md) | Google Takvim aboneliği |
+| [0014](0014-oteki-cihaz.md) | Öteki cihazın kaydı sormadan alınır |
 
 Yeni ADR: yığın, veri yeri ya da CLAUDE.md §3 maddelerinden biri değişeceğinde.

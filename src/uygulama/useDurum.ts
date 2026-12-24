@@ -5,7 +5,7 @@ import { UYGULAMA } from '../lib/kimlik';
 import { surumBul, yeniSurumVar } from '../lib/surum';
 import { bugunIso } from '../lib/tarih';
 import { yol } from '../lib/yol';
-import { ayarKaydet, bulut, bulutaBildir } from './otoKayit';
+import { ayarKaydet, bulut, bulutaBildir, BULUTTAN_GELDI } from './otoKayit';
 
 export interface Bildirim {
   metin: string;
@@ -40,6 +40,11 @@ export function useDurum() {
   useEffect(() => {
     // Başka sekmede yapılan değişiklik ezilmesin.
     const tazele = () => setDurum(ilkDurum().durum);
+    const buluttan = () => {
+      tazele();
+      // Geri al düğmesi yok: önceki duruma dönmek öteki cihazın kaydını ezerdi.
+      setBildirim({ metin: 'Öteki cihazdaki değişiklikler alındı.' });
+    };
     let sonBakis = 0;
     // Telefonda açık kalan sekme eski sürümle çalışmasın: uygulamaya dönünce yayındakine bakılır.
     const surumBak = async () => {
@@ -78,6 +83,7 @@ export function useDurum() {
       if (document.visibilityState === 'hidden') void bulut.simdiGonder();
     };
     window.addEventListener('storage', tazele);
+    window.addEventListener(BULUTTAN_GELDI, buluttan);
     document.addEventListener('visibilitychange', donus);
     document.addEventListener('visibilitychange', cikis);
     window.addEventListener('pageshow', donus);
@@ -87,6 +93,7 @@ export function useDurum() {
     return () => {
       clearInterval(saat);
       window.removeEventListener('storage', tazele);
+      window.removeEventListener(BULUTTAN_GELDI, buluttan);
       window.removeEventListener('pageshow', donus);
       window.removeEventListener('online', internetGeldi);
       document.removeEventListener('visibilitychange', donus);

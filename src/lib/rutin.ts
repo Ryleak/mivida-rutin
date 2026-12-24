@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { kacir, katla } from './takvim';
-import { GUN_KISA, gunEkle, gunFarki, HAFTA, haftaninGunu } from './tarih';
+import { AY_ADI, ayinGunu, GUN_KISA, gunEkle, gunFarki, HAFTA, haftaninGunu } from './tarih';
 import { UYGULAMA } from './kimlik';
 
 export const RUTIN_KATEGORILERI = [
@@ -15,6 +15,13 @@ export type RutinKategorisi = (typeof RUTIN_KATEGORILERI)[number]['id'];
 
 const kategoriSemasi = z.enum(['ev', 'tekstil', 'bakim', 'cihaz', 'diger']);
 
+/** Takvimde sabit gün: `ay` yoksa her ay, varsa yılda bir. Kısa ayda ayın son günü sayılır. */
+const belirliSemasi = z.object({
+  gun: z.number().int().min(1).max(31),
+  ay: z.number().int().min(1).max(12).optional(),
+});
+export type BelirliTarih = z.infer<typeof belirliSemasi>;
+
 export const rutinSemasi = z.looseObject({
   id: z.string().min(1),
   ad: z.string().min(1),
@@ -22,6 +29,8 @@ export const rutinSemasi = z.looseObject({
   periyotGun: z.number().int().min(1).max(3650),
   /** Verilirse aralık yerine haftanın bu günlerinde yapılır; 0 pazar … 6 cumartesi. */
   gunler: z.array(z.number().int().min(0).max(6)).optional(),
+  /** Verilirse aralık yerine her ayın ya da yılın bu gününde yapılır; kira, sigorta gibi. */
+  belirli: belirliSemasi.optional(),
   /** Elle ertelenen gün; yapılınca silinir (ADR-0011). */
   ertele: z.string().optional(),
   /** YYYY-AA-GG biçiminde, yeniden eskiye sıralı yapılma tarihleri. */
@@ -39,6 +48,7 @@ export interface RutinSablonu {
   ad: string;
   kategori: RutinKategorisi;
   periyotGun: number;
+  belirli?: BelirliTarih;
   sarf?: string;
 }
 
@@ -118,7 +128,13 @@ export const RUTIN_SABLONLARI: RutinSablonu[] = [
   { id: 'sablon-klima', ad: 'Klima filtresi temizliği', kategori: 'cihaz', periyotGun: 90 },
   // İdari ve diğer
   { id: 'sablon-bitki', ad: 'Bitki sulama', kategori: 'diger', periyotGun: 5 },
-  { id: 'sablon-fatura', ad: 'Fatura, kira ve aidat kontrolü', kategori: 'diger', periyotGun: 30 },
+  {
+    id: 'sablon-fatura',
+    ad: 'Fatura, kira ve aidat kontrolü',
+    kategori: 'diger',
+    periyotGun: 30,
+    belirli: { gun: 1 },
+  },
   { id: 'sablon-evcil', ad: 'Evcil hayvan bakımı', kategori: 'diger', periyotGun: 7 },
   { id: 'sablon-saglik', ad: 'Diş hekimi ve kan tahlili', kategori: 'diger', periyotGun: 180 },
   { id: 'sablon-arac', ad: 'Araç bakımı ve sigorta kontrolü', kategori: 'diger', periyotGun: 180 },
@@ -148,8 +164,13 @@ export function periyotMetni(gun: number): string {
   return `${gun} günde 1`;
 }
 
-/** "Haftada 1" ya da "Pzt, Per". */
-export function siklikMetni(r: Pick<Rutin, 'periyotGun' | 'gunler'>): string {
+/** "Haftada 1", "Pzt, Per", "Her ayın 1. günü" ya da "Her yıl 15 Mart". */
+export function siklikMetni(r: Pick<Rutin, 'periyotGun' | 'gunler' | 'belirli'>): string {
+  if (r.belirli) {
+    const { gun, ay } = r.belirli;
+    if (ay) return `Her yıl ${gun} ${AY_ADI[ay - 1]}`;
+    return gun === 31 ? 'Her ayın son günü' : `Her ayın ${gun}. günü`;
+  }
   const gunler = r.gunler ?? [];
   if (gunler.length === 0) return periyotMetni(r.periyotGun);
   if (HAFTA.every((g) => gunler.includes(g))) return 'Her gün';
@@ -170,17 +191,45 @@ function uygunGun(tarih: string, gunler: readonly number[] | undefined): string 
 
 export const sonYapilan = (r: Rutin): string | null => r.kayitlar[0] ?? null;
 
+/** Verilen günden sonraki ilk belirli tarih; günün kendisi sayılmaz. */
+function belirliSonra(tarih: string, { gun, ay }: BelirliTarih): string {
+  let y = Number(tarih.slice(0, 4));
+  let a = ay ?? Number(tarih.slice(5, 7));
+  for (;;) {
+    const t = ayinGunu(y, a, gun);
+    if (t > tarih) return t;
+    if (ay || a === 12) y++;
+    if (!ay) a = (a % 12) + 1;
+  }
+}
+
+/**
+ * Belirli tarihli işin sırası geçmişten çıkar. Birkaç gün erken yapılan iş yaklaşan tarihi
+ * kapatır (30 Aralık'ta ödenen 1 Ocak kirası); daha erkeni kapatmaz, iş atlanmasın.
+ */
+function belirliSira(r: Rutin, b: BelirliTarih): string {
+  const pay = b.ay ? 90 : 15;
+  const gecmis = [...r.kayitlar].reverse();
+  const ilk = gecmis[0];
+  // Eklenmeden önceki ilk kayıt hangi tarihe ait bilinmez; ondan sonraki tarih beklenir.
+  const once = ilk !== undefined && ilk < r.eklenme;
+  let sira = belirliSonra(once ? ilk : gunEkle(r.eklenme, -1), b);
+  for (const t of once ? gecmis.slice(1) : gecmis)
+    if (t >= sira) sira = belirliSonra(t, b);
+    else if (gunFarki(t, sira) <= pay) sira = belirliSonra(sira, b);
+  return sira;
+}
+
 export function sonrakiTarih(r: Rutin): string {
   const son = sonYapilan(r);
-  const asil = uygunGun(
-    son ? gunEkle(son, r.gunler?.length ? 1 : r.periyotGun) : r.eklenme,
-    r.gunler,
-  );
+  const asil = r.belirli
+    ? belirliSira(r, r.belirli)
+    : uygunGun(son ? gunEkle(son, r.gunler?.length ? 1 : r.periyotGun) : r.eklenme, r.gunler);
   return r.ertele && r.ertele > asil ? r.ertele : asil;
 }
 
 export const herGunMu = (r: Rutin): boolean =>
-  r.gunler?.length ? new Set(r.gunler).size === 7 : r.periyotGun === 1;
+  !r.belirli && (r.gunler?.length ? new Set(r.gunler).size === 7 : r.periyotGun === 1);
 
 /**
  * Sıradaki tarihten sonraki tekrarlar; hepsi vaktinde yapılırsa böyle gider.
@@ -190,8 +239,11 @@ export function tekrarlar(r: Rutin, bas: string, son: string, bugun: string): st
   const adim = r.gunler?.length ? 1 : r.periyotGun;
   const ilk = sonrakiTarih(r);
   const sonuc: string[] = [];
+  const { belirli } = r;
+  const sonra = (g: string) =>
+    belirli ? belirliSonra(g, belirli) : uygunGun(gunEkle(g, adim), r.gunler);
   let t = ilk < bugun ? bugun : ilk;
-  while ((t = uygunGun(gunEkle(t, adim), r.gunler)) <= son) if (t >= bas) sonuc.push(t);
+  while ((t = sonra(t)) <= son) if (t >= bas) sonuc.push(t);
   return sonuc;
 }
 
@@ -323,9 +375,17 @@ export function rutinYaptim(liste: Rutin[], id: string, tarih: string): Rutin[] 
   });
 }
 
-export function rutinKayitSil(liste: Rutin[], id: string, tarih: string): Rutin[] {
+export function rutinKayitSil(
+  liste: Rutin[],
+  id: string,
+  tarih: string,
+  /** İşaret konurken silinen erteleme; yanlış işaret kaldırılınca geri gelir. */
+  ertele?: string,
+): Rutin[] {
   return liste.map((r) =>
-    r.id === id ? { ...r, kayitlar: r.kayitlar.filter((t) => t !== tarih) } : r,
+    r.id === id
+      ? { ...r, kayitlar: r.kayitlar.filter((t) => t !== tarih), ertele: ertele ?? r.ertele }
+      : r,
   );
 }
 
@@ -337,6 +397,7 @@ export function rutinEkle(
     kategori: RutinKategorisi;
     periyotGun: number;
     gunler?: number[] | undefined;
+    belirli?: BelirliTarih | undefined;
     bugun: string;
     sonTarih?: string | undefined;
     sarf?: string | undefined;
@@ -354,6 +415,7 @@ export function rutinEkle(
     kayitlar: veri.sonTarih ? [veri.sonTarih] : [],
     eklenme: veri.bugun,
     ...(veri.gunler?.length ? { gunler: veri.gunler } : {}),
+    ...(veri.belirli ? { belirli: veri.belirli } : {}),
     ...(veri.sarf?.trim() ? { sarf: veri.sarf.trim() } : {}),
     ...(veri.not?.trim() ? { not: veri.not.trim() } : {}),
   };
@@ -363,7 +425,9 @@ export function rutinEkle(
 export function rutinGuncelle(
   liste: Rutin[],
   id: string,
-  degisiklik: Partial<Pick<Rutin, 'ad' | 'kategori' | 'periyotGun' | 'gunler' | 'sarf' | 'not'>>,
+  degisiklik: Partial<
+    Pick<Rutin, 'ad' | 'kategori' | 'periyotGun' | 'gunler' | 'belirli' | 'sarf' | 'not'>
+  >,
 ): Rutin[] {
   return liste.map((r) => {
     if (r.id !== id) return r;
@@ -383,6 +447,7 @@ export function rutinGuncelle(
       kategori: degisiklik.kategori ?? r.kategori,
       periyotGun,
       gunler: gunler?.length ? gunler : undefined,
+      belirli: verildi('belirli') ? degisiklik.belirli : r.belirli,
       sarf,
       not,
     };
@@ -409,6 +474,7 @@ export function sablondanEkle(
       ad: s.ad,
       kategori: s.kategori,
       periyotGun: s.periyotGun,
+      belirli: s.belirli,
       bugun,
       sonTarih: sonTarihler[id],
       sarf: s.sarf,
@@ -423,6 +489,18 @@ const duz = (tarih: string) => tarih.replaceAll('-', '');
 const ICS_GUN = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 export const HATIRLATMA_SAATI = '09:00';
 
+function tekrarKurali(r: Rutin): string {
+  if (r.belirli) {
+    const { gun, ay } = r.belirli;
+    // Kısa ayda son gün: 28'den o güne kadar olanların en sonuncusu.
+    const gunler = gun <= 28 ? `${gun}` : [28, 29, 30, 31].filter((g) => g <= gun).join(',');
+    return `${ay ? `FREQ=YEARLY;BYMONTH=${ay}` : 'FREQ=MONTHLY'};BYMONTHDAY=${gunler}${gun <= 28 ? '' : ';BYSETPOS=-1'}`;
+  }
+  return r.gunler?.length
+    ? `FREQ=WEEKLY;BYDAY=${r.gunler.map((g) => ICS_GUN[g]).join(',')}`
+    : `FREQ=DAILY;INTERVAL=${r.periyotGun}`;
+}
+
 function takvimYap(liste: Rutin[], bugun: string, saat: string, ek: string[] = []): string {
   const damga = `${duz(bugun)}T000000Z`;
   const [sa = 9, dk = 0] = saat.split(':').map(Number);
@@ -433,16 +511,14 @@ function takvimYap(liste: Rutin[], bugun: string, saat: string, ek: string[] = [
     ...ek,
     ...liste.flatMap((r) => {
       const tarih = sonrakiTarih(r);
-      const hedef = uygunGun(tarih < bugun ? bugun : tarih, r.gunler);
-      return [
+      const vakit = tarih < bugun ? bugun : tarih;
+      const olay = (uid: string, gun: string, kural?: string) => [
         'BEGIN:VEVENT',
-        `UID:${r.id}@${UYGULAMA.id}`,
+        `UID:${uid}@${UYGULAMA.id}`,
         `DTSTAMP:${damga}`,
-        `DTSTART;VALUE=DATE:${duz(hedef)}`,
-        `DTEND;VALUE=DATE:${duz(gunEkle(hedef, 1))}`,
-        r.gunler?.length
-          ? `RRULE:FREQ=WEEKLY;BYDAY=${r.gunler.map((g) => ICS_GUN[g]).join(',')}`
-          : `RRULE:FREQ=DAILY;INTERVAL=${r.periyotGun}`,
+        `DTSTART;VALUE=DATE:${duz(gun)}`,
+        `DTEND;VALUE=DATE:${duz(gunEkle(gun, 1))}`,
+        ...(kural ? [`RRULE:${kural}`] : []),
         `SUMMARY:${kacir(r.ad)}`,
         // Ev işi günü dolu göstermesin.
         'TRANSP:TRANSPARENT',
@@ -452,6 +528,14 @@ function takvimYap(liste: Rutin[], bugun: string, saat: string, ek: string[] = [
         `TRIGGER:PT${sa}H${dk}M`,
         'END:VALARM',
         'END:VEVENT',
+      ];
+      const kural = tekrarKurali(r);
+      if (!r.belirli) return olay(r.id, uygunGun(vakit, r.gunler), kural);
+      // Geciken ya da ertelenen gün kurala uymaz; tek seferlik ayrı olay olur.
+      const duzenli = belirliSonra(gunEkle(vakit, -1), r.belirli);
+      return [
+        ...(duzenli === vakit ? [] : olay(`${r.id}-bekleyen`, vakit)),
+        ...olay(r.id, duzenli, kural),
       ];
     }),
     'END:VCALENDAR',

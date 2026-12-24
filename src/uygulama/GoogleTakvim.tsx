@@ -13,7 +13,7 @@ import {
   takvimOku,
 } from './takvimAbone';
 
-/** Rutinleri Google Takvim'e abone olarak bağlar (ADR-0013). */
+/** Rutinleri Google ya da iPhone Takvimi'ne abone olarak bağlar (ADR-0013). */
 export default function GoogleTakvim({ durum, bugun }: EkranOzellik) {
   const ayar = gistAyariOku(localStorage);
   const [abone, setAbone] = useState(takvimOku);
@@ -64,12 +64,12 @@ export default function GoogleTakvim({ durum, bugun }: EkranOzellik) {
   return (
     <section class="kutu">
       {onay}
-      <h2>Google Takvim</h2>
+      <h2>Takvim aboneliği</h2>
       {!ayar ? (
         <>
           <p class="soluk">
-            Rutinlerin Google Takvim’inde görünür; ekleyince, silince ya da tarihi kayınca takvim de
-            değişir. Bunun için önce buluta kaydı aç.
+            Rutinlerin iPhone ya da Google Takvim’inde görünür; ekleyince, silince ya da tarihi
+            kayınca takvim de değişir. Bunun için önce buluta kaydı aç.
           </p>
           <a class="dugme" href="#bulut">
             Buluta kaydı aç
@@ -78,12 +78,12 @@ export default function GoogleTakvim({ durum, bugun }: EkranOzellik) {
       ) : !abone ? (
         <>
           <p class="soluk">
-            Rutinlerin Google Takvim’inde görünür; ekleyince, silince ya da tarihi kayınca takvim de
-            değişir. Bir kez kurman yeter.
+            Rutinlerin iPhone ya da Google Takvim’inde görünür; ekleyince, silince ya da tarihi
+            kayınca takvim de değişir. Bir kez kurman yeter.
           </p>
           <p class="soluk">
             Rutinlerinin adları ve tarihleri kendi GitHub hesabında ayrı bir gizli kayda yazılır,
-            Google oradan okur. Tahlillerin bu kayda girmez.
+            takvimin oradan okur. Tahlillerin bu kayda girmez.
           </p>
           <button type="button" class="dugme" disabled={calisiyor} onClick={() => void hazirla()}>
             Takvimi hazırla
@@ -91,8 +91,18 @@ export default function GoogleTakvim({ durum, bugun }: EkranOzellik) {
         </>
       ) : (
         <>
+          <h3>iPhone Takvimi</h3>
+          <a class="dugme" href={abone.adres.replace('https:', 'webcal:')}>
+            iPhone Takvimi’ne ekle
+          </a>
+          <p class="soluk">
+            Bu sayfayı iPhone’da açıp düğmeye dokun ve aboneliği onayla. Sonra Takvim’de
+            Takvimler’e, Mivida Rutin’in yanındaki bilgi simgesine dokun; Etkinlik Uyarıları açık
+            olsun.
+          </p>
+          <h3>Google Takvim</h3>
           <div class="ikili">
-            <button type="button" class="dugme" onClick={() => void kopyala(abone.adres)}>
+            <button type="button" class="dugme ikincil" onClick={() => void kopyala(abone.adres)}>
               Adresi kopyala
             </button>
             <a
@@ -119,9 +129,9 @@ export default function GoogleTakvim({ durum, bugun }: EkranOzellik) {
             <li>Telefonda Google Takvim uygulamasında Mivida Rutin işaretli olsun.</li>
           </ol>
           <p class="soluk">
-            Google değişiklikleri hemen almaz, bir gün kadar sürebilir. Adresi bilen rutin adlarını
-            görür, paylaşma. Rutinleri daha önce telefon takvimine eklediysen onları sil, iki kez
-            görünmesin.
+            Takvimler değişiklikleri hemen almaz; Google’da bir gün kadar sürebilir. Adresi bilen
+            rutin adlarını görür, paylaşma. Rutinleri daha önce telefon takvimine eklediysen onları
+            sil, iki kez görünmesin.
           </p>
           <button
             type="button"

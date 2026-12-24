@@ -29,6 +29,10 @@ export const durumSemasi = z.looseObject({
 });
 export type Durum = z.infer<typeof durumSemasi>;
 
+/** Kullanıcının girdiği hiçbir kayıt yok; ayar tek başına sayılmaz. */
+export const bosMu = (d: Durum): boolean =>
+  !d.rutinler?.length && !d.doktorSorulari?.length && !Object.keys(d.tahliller ?? {}).length;
+
 /** Eski ortak Mivida kaydında olup öteki uygulamalara kalan alanlar. */
 export const YABANCI: Record<'durum' | 'program' | 'gunluk', readonly string[]> = {
   durum: [

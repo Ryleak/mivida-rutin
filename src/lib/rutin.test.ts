@@ -20,6 +20,7 @@ import {
   sablondanEkle,
   siklikMetni,
   sonrakiTarih,
+  tekrarlar,
   yerindeTut,
   type Rutin,
 } from './rutin';
@@ -255,4 +256,79 @@ describe('bugün özeti', () => {
     const [r] = sablondanEkle([], ['sablon-nevresim'], BUGUN, { 'sablon-nevresim': '2026-12-06' });
     expect(r && sonrakiTarih(r)).toBe('2026-12-20');
   });
+});
+
+describe('belirli tarih', () => {
+  const kira = (kayitlar: string[], ek = {}): Rutin => ({
+    id: 'k',
+    ad: 'Kira',
+    kategori: 'diger',
+    periyotGun: 30,
+    belirli: { gun: 1 },
+    kayitlar,
+    eklenme: '2026-12-10',
+    ...ek,
+  });
+
+  it('her ay aynı günde kalır; erken ya da geç yapmak kaydırmaz', () => {
+    expect(sonrakiTarih(kira([]))).toBe('2027-01-01');
+    expect(sonrakiTarih(kira(['2027-01-01']))).toBe('2027-02-01');
+    expect(sonrakiTarih(kira(['2026-12-28']))).toBe('2027-02-01');
+    expect(sonrakiTarih(kira(['2027-01-25']))).toBe('2027-02-01');
+    expect(sonrakiTarih(kira(['2027-01-30', '2027-01-02']))).toBe('2027-03-01');
+  });
+
+  it('eklenmeden önceki ilk kayıt gelecek ödemeyi kapatmaz, çok erken yapılan da', () => {
+    expect(sonrakiTarih(kira(['2026-12-05']))).toBe('2027-01-01');
+    expect(sonrakiTarih(kira(['2026-12-12']))).toBe('2027-01-01');
+  });
+
+  it('kısa ayda son güne çekilir, yıllık tarih yılda bir gelir', () => {
+    const son = kira(['2027-01-31'], { belirli: { gun: 31 } });
+    expect(sonrakiTarih(son)).toBe('2027-02-28');
+    expect(tekrarlar(son, '2027-01-01', '2027-05-31', '2027-02-01')).toEqual([
+      '2027-03-31',
+      '2027-04-30',
+      '2027-05-31',
+    ]);
+    const sigorta = { belirli: { gun: 29, ay: 2 } };
+    expect(sonrakiTarih(kira(['2027-02-10'], sigorta))).toBe('2028-02-29');
+    expect(siklikMetni(kira([], sigorta))).toBe('Her yıl 29 Şubat');
+    expect(siklikMetni(kira([]))).toBe('Her ayın 1. günü');
+  });
+
+  it('takvime kuralıyla gider, geciken gün ayrı olay olur', () => {
+    const ics = rutinTakvimi([kira([])], '2027-01-05') ?? '';
+    expect(ics).toContain('UID:k-bekleyen@mivida-rutin\r\n');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270105');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270201');
+    expect(ics).toContain('RRULE:FREQ=MONTHLY;BYMONTHDAY=1\r\n');
+    const sonGun = rutinTakvimi([kira([], { belirli: { gun: 31 } })], '2026-12-10') ?? '';
+    expect(sonGun).toContain('RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1');
+    expect(sonGun).not.toContain('bekleyen');
+  });
+
+  it('düzenleyince aralığa dönebilir', () => {
+    const [r] = rutinGuncelle([kira([])], 'k', { belirli: undefined, periyotGun: 7 });
+    expect(r?.belirli).toBeUndefined();
+  });
+});
+
+it('yanlış işaret kaldırılınca erteleme geri gelir', () => {
+  const [r] = rutinKayitSil(
+    [
+      {
+        id: 'x',
+        ad: 'X',
+        kategori: 'ev',
+        periyotGun: 7,
+        kayitlar: ['2026-12-24', '2026-12-10'],
+        eklenme: '2026-12-01',
+      },
+    ],
+    'x',
+    '2026-12-24',
+    '2026-12-27',
+  );
+  expect(r && sonrakiTarih(r)).toBe('2026-12-27');
 });

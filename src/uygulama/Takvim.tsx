@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { rutinYaptim } from '../lib/rutin';
 import {
   ayBasligi,
   ayIzgarasi,
@@ -13,6 +12,15 @@ import { GUN_KISA, gunEkle, HAFTA, haftaninGunu } from '../lib/tarih';
 import Kart, { Ok } from './Kart';
 import type { EkranOzellik } from './ortak';
 import Pencere from './Pencere';
+import { bugunIsaretle } from './RutinSatiri';
+
+/** Noktaların anlamı. */
+const ANAHTAR = [
+  ['gecikti', 'Gecikti'],
+  ['planli', 'Sırada'],
+  ['yapildi', 'Yapıldı'],
+  ['tahmini', 'Tekrar'],
+] as const;
 
 function GunNoktalari({ olaylar }: { olaylar: TakvimOlayi[] | undefined }) {
   const gorunen = (olaylar ?? []).filter((o) => !(o.herGun && o.durum === 'tahmini'));
@@ -28,7 +36,8 @@ function GunNoktalari({ olaylar }: { olaylar: TakvimOlayi[] | undefined }) {
 }
 
 /** Aylık çekmeceli + haftalık şeritli rutin takvimi. */
-export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
+export default function Takvim(p: EkranOzellik) {
+  const { durum, bugun } = p;
   const [secili, setSecili] = useState(bugun);
   const [ayAcik, setAyAcik] = useState(false);
 
@@ -69,9 +78,8 @@ export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
   };
 
   const rutinTamamla = (o: TakvimOlayi) => {
-    if (!o.rutinId) return;
-    const yeni = rutinYaptim(durum.rutinler ?? [], o.rutinId, bugun);
-    degistir({ ...durum, rutinler: yeni }, `${o.baslik}: yapıldı.`);
+    const r = durum.rutinler?.find((x) => x.id === o.rutinId);
+    if (r && !r.kayitlar.includes(bugun)) bugunIsaretle(p, r);
   };
 
   return (
@@ -130,6 +138,15 @@ export default function Takvim({ durum, bugun, degistir }: EkranOzellik) {
           })}
         </div>
       </section>
+
+      <p class="takvim-anahtar">
+        {ANAHTAR.map(([durumu, ad]) => (
+          <span key={durumu}>
+            <i class={`takvim-nokta ${durumu}`} aria-hidden="true" />
+            {ad}
+          </span>
+        ))}
+      </p>
 
       <div class="takvim-gun-baslik">
         <h2>{gunBasligi(secili, bugun)}</h2>

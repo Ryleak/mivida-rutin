@@ -15,7 +15,7 @@ export default function Karsilama({
     <section class="kutu">
       <div class="karsilama">
         <img src={yol('ikon.svg')} alt="" width="52" height="52" />
-        <h2>{UYGULAMA.ad}’a hoş geldin</h2>
+        <h2>{UYGULAMA.ad}’e hoş geldin</h2>
       </div>
       <p class="soluk">{tanitim} Üyelik yok; yazdıkların bu cihazda kalır.</p>
       {uygulamaIciTarayici(navigator.userAgent) ? (

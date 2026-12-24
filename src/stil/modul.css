@@ -174,10 +174,33 @@
 }
 
 .secim-satir input[type='checkbox'] {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--ana);
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--soluk);
+  border-radius: 7px;
   flex: none;
+}
+
+.secim-satir input[type='checkbox']:checked {
+  border-color: var(--ana);
+  background: var(--ana);
+}
+
+.secim-satir input[type='checkbox']:checked::before {
+  content: '';
+  width: 12px;
+  height: 7px;
+  border: solid var(--ana-ust);
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+.secim-satir input[type='checkbox']:disabled {
+  opacity: 0.5;
 }
 
 .secim-satir > span {
@@ -333,6 +356,21 @@
 
 .takvim-gun[aria-pressed='true'] .takvim-nokta {
   background: var(--ana-ust);
+}
+
+.takvim-anahtar {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  font-size: var(--y-xs);
+  color: var(--soluk);
+}
+
+.takvim-anahtar span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* Aylık ızgara (Pencere içinde) */
@@ -850,6 +888,12 @@ label.modul-satir {
   border-radius: 12px;
   border: 1px solid var(--cizgi);
   background: var(--yuz);
+}
+
+.belirli-tarih {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
 }
 
 .hafta-gunleri {

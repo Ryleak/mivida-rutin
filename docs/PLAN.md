@@ -29,3 +29,11 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Google Takvim aboneliği: ayrı gizli Gist, kendiliğinden güncellenir (ADR-0013)
 - [ ] Google’ın değişikliği ne kadar sürede aldığını ölçme
 - [ ] Telefonda bildirim: uygulama kapalıyken göndermek sunucu ister; şimdilik telefon takvimi
+
+## Faz 5: Tarih ve eşitleme
+- [x] Ayın belirli günü ve yılda bir tarih; kira ve sigorta artık kaymaz
+- [x] Yanlış işaret kaldırılınca erteleme geri gelir
+- [x] Bekleyen değişiklik yoksa öteki cihazın kaydı sormadan alınır (ADR-0014)
+- [x] Tahlil grafiğinde beklenen aralık, takvimde nokta açıklaması, hazır listede kutucuklar
+- [x] iPhone Takvimi’ne abonelik düğmesi
+- [ ] iPhone Takvimi’nde uyarının geldiğini gerçek cihazda deneme

@@ -72,6 +72,7 @@ export default function RutinSayfasi({
   const sapti =
     ortalama !== null &&
     !r.gunler?.length &&
+    !r.belirli &&
     Math.abs(ortalama - r.periyotGun) > Math.max(1, r.periyotGun / 4);
   const seri = herGunMu(r) ? gunSerisi(r, bugun) : 0;
   const dun = gunEkle(bugun, -1);
